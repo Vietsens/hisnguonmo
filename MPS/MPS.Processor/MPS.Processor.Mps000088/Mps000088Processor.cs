@@ -207,89 +207,7 @@ namespace MPS.Processor.Mps000088
                         ado.Service_Type_Id = itemGroup.FirstOrDefault().Service_Type_Id;
                         ado.AMOUNT = itemGroup.Sum(p => p.AMOUNT);
                         PropertyInfo[] ps = Inventec.Common.Repository.Properties.Get<MPS.Processor.Mps000088.PDO.Mps000088ByMediEndMate>();
-                        foreach (var item in itemGroup)
-                        {
-                            for (int j = 0; j < 60; j++)
-                            {
-                                decimal itemValue = 0;
-                                decimal itemValue2 = 0;
-                                decimal itemValue3 = 0;
-                                decimal itemValue4 = 0;
-                                decimal itemValue5 = 0;
-
-                                PropertyInfo propertyInfo = ps.FirstOrDefault(o => o.Name == string.Format("Day{0}", j + 1));
-                                if (propertyInfo != null)
-                                {
-                                    itemValue = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo.GetValue(item) ?? "0").ToString());
-                                    if (item != itemGroup.First())
-                                        itemValue = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo.GetValue(ado) ?? "0").ToString());
-
-                                    if (itemValue > 0)
-                                    {
-                                        propertyInfo.SetValue(ado, itemValue);
-                                    }
-                                }
-                                PropertyInfo propertyInfo2 = ps.FirstOrDefault(o => o.Name == string.Format("MORNING_Day{0}", j + 1));
-                                if (propertyInfo2 != null)
-                                {
-                                    itemValue2 = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo2.GetValue(item) ?? "0").ToString());
-                                    if (item != itemGroup.First())
-                                        itemValue2 = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo2.GetValue(ado) ?? "0").ToString());
-
-                                    if (itemValue2 > 0)
-                                    {
-                                        propertyInfo2.SetValue(ado, itemValue2.ToString());
-                                    }
-                                }
-                                PropertyInfo propertyInfo3 = ps.FirstOrDefault(o => o.Name == string.Format("NOON_Day{0}", j + 1));
-                                if (propertyInfo3 != null)
-                                {
-                                    itemValue3 = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo3.GetValue(item) ?? "0").ToString());
-                                    if (item != itemGroup.First())
-                                        itemValue3 = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo3.GetValue(ado) ?? "0").ToString());
-
-                                    if (itemValue3 > 0)
-                                    {
-                                        propertyInfo3.SetValue(ado, itemValue3.ToString());
-                                    }
-                                }
-                                PropertyInfo propertyInfo4 = ps.FirstOrDefault(o => o.Name == string.Format("AFTERNOON_Day{0}", j + 1));
-                                if (propertyInfo4 != null)
-                                {
-                                    itemValue4 = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo4.GetValue(item) ?? "0").ToString());
-
-                                    if (item != itemGroup.First())
-                                        itemValue4 = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo4.GetValue(ado) ?? "0").ToString());
-
-                                    if (itemValue4 > 0)
-                                    {
-                                        propertyInfo4.SetValue(ado, itemValue4.ToString());
-                                    }
-                                }
-                                PropertyInfo propertyInfo5 = ps.FirstOrDefault(o => o.Name == string.Format("EVENING_Day{0}", j + 1));
-                                if (propertyInfo5 != null)
-                                {
-                                    itemValue5 = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo5.GetValue(item) ?? "0").ToString());
-
-                                    if (item != itemGroup.First())
-                                        itemValue5 = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo5.GetValue(ado) ?? "0").ToString());
-
-                                    if (itemValue5 > 0)
-                                    {
-                                        propertyInfo5.SetValue(ado, itemValue5.ToString());
-                                    }
-                                }
-                                PropertyInfo propertyInfo6 = ps.FirstOrDefault(o => o.Name == string.Format("SUM_Day{0}", j + 1));
-                                if (propertyInfo6 != null)
-                                {
-                                    decimal sum_Day = itemValue2 + itemValue3 + itemValue4 + itemValue5;
-                                    if (sum_Day > 0)
-                                    {
-                                        propertyInfo6.SetValue(ado, sum_Day.ToString());
-                                    }
-                                }
-                            }
-                        }
+                        SumDayValues(ado, itemGroup.ToList(), ps);
 
                         result.Add(ado);
                     }
@@ -305,95 +223,65 @@ namespace MPS.Processor.Mps000088
                         ado.Service_Type_Id = itemGroup.FirstOrDefault().Service_Type_Id;
                         ado.AMOUNT = itemGroup.Sum(p => p.AMOUNT);
                         PropertyInfo[] ps = Inventec.Common.Repository.Properties.Get<MPS.Processor.Mps000088.PDO.Mps000088ByMediEndMate>();
-                        foreach (var item in itemGroup)
-                        {
-                            for (int j = 0; j < 60; j++)
-                            {
-                                decimal itemValue = 0;
-                                decimal itemValue2 = 0;
-                                decimal itemValue3 = 0;
-                                decimal itemValue4 = 0;
-                                decimal itemValue5 = 0;
-
-                                PropertyInfo propertyInfo = ps.FirstOrDefault(o => o.Name == string.Format("Day{0}", j + 1));
-                                if (propertyInfo != null)
-                                {
-                                    itemValue = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo.GetValue(item) ?? "0").ToString());
-                                    if (item != itemGroup.First())
-                                        itemValue = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo.GetValue(ado) ?? "0").ToString());
-
-                                    if (itemValue > 0)
-                                    {
-                                        propertyInfo.SetValue(ado, itemValue);
-                                    }
-                                }
-                                PropertyInfo propertyInfo2 = ps.FirstOrDefault(o => o.Name == string.Format("MORNING_Day{0}", j + 1));
-                                if (propertyInfo2 != null)
-                                {
-                                    itemValue2 = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo2.GetValue(item) ?? "0").ToString());
-                                    if (item != itemGroup.First())
-                                        itemValue2 = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo2.GetValue(ado) ?? "0").ToString());
-
-                                    if (itemValue2 > 0)
-                                    {
-                                        propertyInfo2.SetValue(ado, itemValue2.ToString());
-                                    }
-                                }
-                                PropertyInfo propertyInfo3 = ps.FirstOrDefault(o => o.Name == string.Format("NOON_Day{0}", j + 1));
-                                if (propertyInfo3 != null)
-                                {
-                                    itemValue3 = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo3.GetValue(item) ?? "0").ToString());
-                                    if (item != itemGroup.First())
-                                        itemValue3 = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo3.GetValue(ado) ?? "0").ToString());
-
-                                    if (itemValue3 > 0)
-                                    {
-                                        propertyInfo3.SetValue(ado, itemValue3.ToString());
-                                    }
-                                }
-                                PropertyInfo propertyInfo4 = ps.FirstOrDefault(o => o.Name == string.Format("AFTERNOON_Day{0}", j + 1));
-                                if (propertyInfo4 != null)
-                                {
-                                    itemValue4 = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo4.GetValue(item) ?? "0").ToString());
-
-                                    if (item != itemGroup.First())
-                                        itemValue4 = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo4.GetValue(ado) ?? "0").ToString());
-
-                                    if (itemValue4 > 0)
-                                    {
-                                        propertyInfo4.SetValue(ado, itemValue4.ToString());
-                                    }
-                                }
-                                PropertyInfo propertyInfo5 = ps.FirstOrDefault(o => o.Name == string.Format("EVENING_Day{0}", j + 1));
-                                if (propertyInfo5 != null)
-                                {
-                                    itemValue5 = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo5.GetValue(item) ?? "0").ToString());
-
-                                    if (item != itemGroup.First())
-                                        itemValue5 = Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo5.GetValue(ado) ?? "0").ToString());
-
-                                    if (itemValue5 > 0)
-                                    {
-                                        propertyInfo5.SetValue(ado, itemValue5.ToString());
-                                    }
-                                }
-                                PropertyInfo propertyInfo6 = ps.FirstOrDefault(o => o.Name == string.Format("SUM_Day{0}", j + 1));
-                                if (propertyInfo6 != null)
-                                {
-                                    decimal sum_Day = itemValue2 + itemValue3 + itemValue4 + itemValue5;
-                                    if (sum_Day > 0)
-                                    {
-                                        propertyInfo6.SetValue(ado, sum_Day.ToString());
-                                    }
-                                }
-                            }
-                        }
+                        SumDayValues(ado, itemGroup.ToList(), ps);
 
                         result.Add(ado);
                     }
                 }
             }
 
+            return result;
+        }
+
+        /// <summary>
+        /// Cong don so luong theo ngay (Day), theo buoi (MORNING/NOON/AFTERNOON/EVENING) va SUM_Day
+        /// cua tat ca cac dong trong nhom, cung cach cong AMOUNT.
+        /// Truoc day chi lay gia tri cua dong dau nhom nen khi gop dong hao phi + khong hao phi
+        /// cung ngay thi cot ngay thieu so luong (vd AMOUNT = 2 nhung Day1 = 1).
+        /// </summary>
+        private void SumDayValues(Mps000088ByMediEndMate ado, List<Mps000088ByMediEndMate> items, PropertyInfo[] ps)
+        {
+            for (int j = 0; j < 60; j++)
+            {
+                decimal dayValue = SumPropertyValue(items, ps, string.Format("Day{0}", j + 1));
+                PropertyInfo propertyInfo = ps.FirstOrDefault(o => o.Name == string.Format("Day{0}", j + 1));
+                if (propertyInfo != null && dayValue > 0)
+                {
+                    propertyInfo.SetValue(ado, dayValue);
+                }
+
+                decimal sumDay = 0;
+                foreach (string session in new string[] { "MORNING", "NOON", "AFTERNOON", "EVENING" })
+                {
+                    string propertyName = string.Format("{0}_Day{1}", session, j + 1);
+                    decimal sessionValue = SumPropertyValue(items, ps, propertyName);
+                    PropertyInfo sessionInfo = ps.FirstOrDefault(o => o.Name == propertyName);
+                    if (sessionInfo != null && sessionValue > 0)
+                    {
+                        sessionInfo.SetValue(ado, sessionValue.ToString());
+                    }
+                    sumDay += sessionValue;
+                }
+
+                PropertyInfo sumInfo = ps.FirstOrDefault(o => o.Name == string.Format("SUM_Day{0}", j + 1));
+                if (sumInfo != null && sumDay > 0)
+                {
+                    sumInfo.SetValue(ado, sumDay.ToString());
+                }
+            }
+        }
+
+        private decimal SumPropertyValue(List<Mps000088ByMediEndMate> items, PropertyInfo[] ps, string propertyName)
+        {
+            decimal result = 0;
+            PropertyInfo propertyInfo = ps.FirstOrDefault(o => o.Name == propertyName);
+            if (propertyInfo != null)
+            {
+                foreach (var item in items)
+                {
+                    result += Inventec.Common.TypeConvert.Parse.ToDecimal((propertyInfo.GetValue(item) ?? "0").ToString());
+                }
+            }
             return result;
         }
     }
