@@ -45,8 +45,10 @@ namespace HIS.Desktop.Plugins.ServiceExecute
         #endregion
 
         /// <summary>
-        /// Gọi ngay trong constructor, sau InitializeComponent và trước mọi tùy biến nghiệp vụ
-        /// (Expanded của nhóm, ProcessCustomizeUI) để không ghi đè các tùy biến đó.
+        /// Gọi ĐẦU UCServiceExecute_Load (trước LoadKeysFromlanguage và ProcessCustomizeUI).
+        /// KHÔNG gọi trong constructor: RestoreLayoutFromStream ở đó làm sự kiện Load chạy sớm, ngay trong
+        /// constructor, trước InitResourceLanguageManager → mọi nhãn/nút lấy từ resource bị null (mất tên nút).
+        /// Tệp bố cục ghi đè Expanded của nhóm nên phải áp lại ApplyGroupExpandedByConfig sau khi nạp.
         /// </summary>
         private void InitResultLayoutV2()
         {
@@ -60,6 +62,7 @@ namespace HIS.Desktop.Plugins.ServiceExecute
 
                 RestoreResultLayoutV2(this.layoutControl1);
                 RestoreResultLayoutV2(this.layoutControl2);
+                ApplyGroupExpandedByConfig();
                 ApplyResultLayoutV2Editors();
             }
             catch (Exception ex)

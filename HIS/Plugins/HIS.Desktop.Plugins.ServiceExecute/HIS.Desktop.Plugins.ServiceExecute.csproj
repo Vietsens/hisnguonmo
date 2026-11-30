@@ -492,6 +492,9 @@
     <Compile Include="UCServiceExecute___RestoreLayout.cs">
       <SubType>UserControl</SubType>
     </Compile>
+    <Compile Include="UCServiceExecute___ResultLayoutV2.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
     <Compile Include="UcWord.cs">
       <SubType>UserControl</SubType>
     </Compile>
@@ -584,6 +587,8 @@
     <EmbeddedResource Include="PtttTemp\FormPtttTemp.resx">
       <DependentUpon>FormPtttTemp.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="Resources\ResultLayoutV2\layoutControl1.xml" />
+    <EmbeddedResource Include="Resources\ResultLayoutV2\layoutControl2.xml" />
     <EmbeddedResource Include="Resources\Lang.en.resx">
       <SubType>Designer</SubType>
     </EmbeddedResource>
