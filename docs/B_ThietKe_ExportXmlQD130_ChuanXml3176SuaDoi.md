@@ -37,7 +37,7 @@ Rà 18 commit liên quan 3176 trong `common/HISUTIL/His.Bhyt` (từ `1e31e6c` đ
 
 - Khóa cấu hình mới, script SQL.
 - Thay đổi MOS/DB (đợt 3).
-- Đồng bộ công thức tiền vào bảng kê MOS (chờ Q3).
+- Đồng bộ công thức tiền vào bảng kê MOS: **chốt không làm (30/11/2026)**. XML lệch bảng kê ở phần cùng chi trả / tự trả của ca đi KCB không đúng quy định; tổng tiền vẫn khớp.
 - Giao diện mới trong plugin.
 
 ---
@@ -398,6 +398,7 @@ Không sửa code. Grid tự sinh cột từ `XML1Data`/`XML7Data`, chỉ cần 
 | Ngày | Nội dung |
 |---|---|
 | 26/11/2026 | Bản đầu: cờ `IS_3176_AMENDED`, ngày hiệu lực, 5 khóa cấu hình mới, gom 6 chỗ dựng InputADO |
+| 30/11/2026 | Chốt mục 3: không đồng bộ MOS/bảng kê. Còn chờ BA gửi Phụ lục 1 QĐ 3276 để điền bảng tra MUC_HUONG_BH |
 | 28/11/2026 | **Đã code đợt 2** theo 6 điểm văn bản quy định rõ: MUC_HUONG ghi dạng 32; MUC_HUONG_BH tra bảng Phụ lục 1 QĐ 3276 (bảng trống, chờ BA; tạm suy từ tỉ lệ MOS / mức hưởng thẻ); công thức T_BHTT/T_BNCCT/T_BNTT; nguồn khác T_BNTT → T_BNCCT → T_BHTT; T_BNCCT_LK là lũy kế trước đợt; trần 6 tháng lương cơ sở chỉ ở XML1. Lương cơ sở nạp qua biến tĩnh `BhytParamStore` thay vì gán ở 6 chỗ dựng InputADO. Giới hạn khi chưa có bảng tra: ca đi không đúng quy định có chi phí dưới 15% lương cơ sở sẽ tính MUC_HUONG_BH sai (không phân biệt được với ca thường) |
 | 27/11/2026 (chiều) | **Đã code đợt 1** (T1, T2, T4–T9). Lệch so với thiết kế: (1) plugin không sửa: `CheckHoSo` của thư viện không dùng cờ `IS_3176`, nên dòng gán cứng `IS_3176 = false` ở Kiểm tra hồ sơ không ảnh hưởng kết quả; `ListBhytParam` để đợt 2. (2) Check-in chưa áp MA_LOAI_KCB / MA_DOITUONG_KCB nhiều mã: input Check-in chưa có cờ `IS_3176` và dùng `V_HIS_TREATMENT_3`; chỉ sửa lỗi `SO_CCCD` và null. (3) Lỗi XML4/XML5 `\|\|` sửa thành `&&` (kết quả như cũ vì danh sách rỗng không sinh dòng) |
 | 27/11/2026 | Chuyển sang **phương án A**: sửa thẳng nhánh `IS_3176`, bỏ cờ mới và cả 5 khóa cấu hình; giả định viết cứng trong `Xml3176Rules`; lương cơ sở lấy từ `HIS_BHYT_PARAM`; bỏ việc gom InputADO; thêm sửa lỗi Kiểm tra hồ sơ gán cứng `IS_3176 = false`; cập nhật số dòng theo code ngày 27/11 |

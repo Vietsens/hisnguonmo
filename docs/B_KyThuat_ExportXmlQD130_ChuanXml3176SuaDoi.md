@@ -432,7 +432,7 @@ Các lỗi này không thuộc chuẩn mới nhưng nên sửa cùng đợt.
 |---|---|---|
 | Q1 | Chế độ áp dụng: khóa cấu hình hoặc checkbox mới có ngày hiệu lực, hay sửa thẳng nhánh 3176? (Quyết định chưa có số). **Đã chốt 27/11/2026: sửa thẳng nhánh 3176 (phương án A)**; BA xác nhận không cần giữ song song chuẩn 3176 cũ | Toàn bộ |
 | Q2 | MUC_HUONG ghi `0.32` hay `32`? | XML2, XML3 |
-| Q3 | Nguồn MUC_HUONG_BH: bảng tra theo mã đối tượng, MOS tính sẵn, hay suy ngược? Có cần đồng bộ MOS (bảng kê) không? | Tiền |
+| Q3 | Nguồn MUC_HUONG_BH: bảng tra theo mã đối tượng, MOS tính sẵn, hay suy ngược? Có cần đồng bộ MOS (bảng kê) không? **Đã chốt 30/11/2026: không đồng bộ MOS.** | Tiền |
 | Q4 | MA_LOAI_KCB nhiều mã: SO_NGAY_DTRI, NGAY_VAO_NOI_TRU tính theo mã nào? Check-in có phải gửi lại khi đổi diện? | XML1, 8, 14, Check-in |
 | Q5 | MA_DOITUONG_KCB nhiều mã: chỉ đối tượng BHYT hay cả viện phí/KSK? Có giữ ưu tiên `HEIN_PATIENT_TYPE_CODE`? | XML1, 14, Check-in |
 | Q6 | "Để giá trị null" = bỏ thẻ hay thẻ rỗng? | 8 trường |
