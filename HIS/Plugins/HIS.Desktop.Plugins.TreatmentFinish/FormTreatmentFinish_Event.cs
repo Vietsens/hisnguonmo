@@ -282,11 +282,40 @@ namespace HIS.Desktop.Plugins.TreatmentFinish
             }
         }
 
+        /// <summary>TN-101 (tai lieu 3688): cau chan ket thuc dieu tri, null = cho ket thuc. Loi hoac thieu DLL thu vien -> cho qua.</summary>
+        private string GetRequireMachineMessage(MOS.SDO.HisTreatmentFinishSDO hisTreatmentFinishSDO)
+        {
+            try
+            {
+                return hisTreatmentFinishSDO != null ? CallRequireMachineMessage(hisTreatmentFinishSDO.TreatmentId) : null;
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Warn(ex);
+                return null;
+            }
+        }
+
+        /// <summary>Goi thu vien o ham rieng khong inline: thieu/lech DLL thi loi nap assembly nem ra khi JIT ham NAY, catch ben tren bat duoc.</summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private string CallRequireMachineMessage(long treatmentId)
+        {
+            return HIS.Desktop.Plugins.Library.CheckRequireMediMate.CheckRequireMachineManager.GetMessageBeforeTreatmentFinish(treatmentId);
+        }
+
         internal void SaveTreatmentFinish(MOS.SDO.HisTreatmentFinishSDO hisTreatmentFinishSDO, ref bool success, ref CommonParam param)
         {
             success = false;
             try
             {
+                // TN-101 (tai lieu 3688): khoa HIS.Desktop.Plugins.TreatmentFinish.CheckRequireMachineOption = 1 -> con dich vu bat buoc
+                // co may CLS chua co may thi khong goi ket thuc dieu tri; cau chan hien qua MessageManager.Show(param) cua noi goi.
+                string requireMachineMessage = GetRequireMachineMessage(hisTreatmentFinishSDO);
+                if (!String.IsNullOrEmpty(requireMachineMessage))
+                {
+                    param.Messages.Add(requireMachineMessage);
+                    return;
+                }
                 WaitingManager.Show();
                 Inventec.Common.Logging.LogSystem.Debug(Inventec.Common.Logging.LogUtil.TraceData(Inventec.Common.Logging.LogUtil.GetMemberName(() => hisTreatmentFinishSDO), hisTreatmentFinishSDO));
                 hisTreatmentResult = new Inventec.Common.Adapter.BackendAdapter(param).Post<MOS.EFMODEL.DataModels.HIS_TREATMENT>(ApiConsumer.HisRequestUriStore.HIS_TREATMENT_FINISH, ApiConsumer.ApiConsumers.MosConsumer, hisTreatmentFinishSDO, HIS.Desktop.Controls.Session.SessionManager.ActionLostToken, param);

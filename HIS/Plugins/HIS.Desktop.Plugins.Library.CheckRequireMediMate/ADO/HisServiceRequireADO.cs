@@ -35,5 +35,7 @@ namespace HIS.Desktop.Plugins.Library.CheckRequireMediMate.ADO
 
         /// <summary>Co "Co thuoc, vat tu di kem": 1 = co; NULL/0 = khong kiem tra (viec 3353)</summary>
         public short? IS_REQUIRE_MEDI_MATE { get; set; }
+        /// <summary>TN-101 (tai lieu 3688): HIS_SERVICE.IS_REQUIRE_MACHINE - Bat buoc co may can lam sang (1 = bat)</summary>
+        public short? IS_REQUIRE_MACHINE { get; set; }
     }
 }

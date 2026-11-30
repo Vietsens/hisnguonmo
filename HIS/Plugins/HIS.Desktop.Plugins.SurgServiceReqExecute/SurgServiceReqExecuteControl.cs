@@ -1763,7 +1763,22 @@ namespace HIS.Desktop.Plugins.SurgServiceReqExecute
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private bool CallCheckRequireMediMate()
         {
-            return HIS.Desktop.Plugins.Library.CheckRequireMediMate.CheckRequireMediMateManager.CheckBeforeFinish(GetSereServsToCheckMediMate());
+            // TN-101 (tai lieu 3688): may dang tich tren man (chua luu) di cung lan luu + ket thuc nay -> bao cho thu vien, khong doc may da luu
+            bool hasMachine = this.currentMachineIds_MultiMachine != null && this.currentMachineIds_MultiMachine.Count > 0;
+            List<HIS.Desktop.Plugins.Library.CheckRequireMediMate.ADO.SereServCheckADO> rows = new List<HIS.Desktop.Plugins.Library.CheckRequireMediMate.ADO.SereServCheckADO>();
+            var sereServsToCheck = GetSereServsToCheckMediMate();
+            if (sereServsToCheck != null)
+            {
+                foreach (var item in sereServsToCheck)
+                {
+                    HIS.Desktop.Plugins.Library.CheckRequireMediMate.ADO.SereServCheckADO row = HIS.Desktop.Plugins.Library.CheckRequireMediMate.ADO.SereServCheckADO.From(item);
+                    if (row == null)
+                        continue;
+                    row.HAS_MACHINE = hasMachine;
+                    rows.Add(row);
+                }
+            }
+            return HIS.Desktop.Plugins.Library.CheckRequireMediMate.CheckRequireMediMateManager.CheckBeforeFinish(rows);
         }
 
         private bool CheckAccountWithRole()

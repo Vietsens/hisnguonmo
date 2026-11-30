@@ -18,6 +18,12 @@
 Vui lòng kê thuốc, vật tư đi kèm cho các dịch vụ trên rồi kết thúc lại.</value>
     <comment>Viec 3353 (PT-56272). Muc CHAN (chot 22/09/2026). {0} = danh sach dich vu, moi dong "- Ma - Ten"</comment>
   </data>
+  <data name="Library_CheckRequireMediMate__DichVuChuaCoThongTinMayCanLamSang" xml:space="preserve">
+    <value>Dịch vụ chưa có thông tin máy cận lâm sàng:
+{0}
+Vui lòng bổ sung thông tin máy thực hiện cho các dịch vụ trên rồi kết thúc lại.</value>
+    <comment>TN-101 (V+ 63007, tai lieu 3688 / PT-63518). Muc CHAN. {0} = danh sach dich vu, moi dong "- Ma - Ten"</comment>
+  </data>
   <data name="Library_CheckRequireMediMate__ThongBao" xml:space="preserve">
     <value>Thông báo</value>
   </data>

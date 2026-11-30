@@ -676,6 +676,7 @@ namespace HIS.Desktop.Plugins.AssignPrescriptionYHCT.Save
                 valid = valid && this.ValidUseAndRemedyCountForm(Param);
                 valid = valid && (this.RequestRoomId > 0);
                 valid = valid && this.CheckTreatmentFinish();
+                valid = valid && this.CheckRequireMachineBeforeTreatmentFinish();
                 if (this.RequestRoomId <= 0)
                     Inventec.Common.Logging.LogSystem.Warn("Khong xac dinh du lieu phong yeu cau. " + Inventec.Common.Logging.LogUtil.TraceData(Inventec.Common.Logging.LogUtil.GetMemberName(() => this.RequestRoomId), this.RequestRoomId));
                 //if (!valid && Param.Messages != null && Param.Messages.Count > 0)
@@ -690,6 +691,33 @@ namespace HIS.Desktop.Plugins.AssignPrescriptionYHCT.Save
             }
 
             return valid;
+        }
+
+        // TN-101 (tai lieu 3688): ke don kem ket thuc dieu tri, khoa HIS.Desktop.Plugins.TreatmentFinish.CheckRequireMachineOption = 1
+        // -> con dich vu bat buoc co may CLS chua co may thi chan (cau chan vao Param.Messages nhu cac kiem tra khac). Loi/thieu DLL -> cho qua.
+        private bool CheckRequireMachineBeforeTreatmentFinish()
+        {
+            try
+            {
+                if (!this.IsAutoTreatmentEnd)
+                    return true;
+                string message = CallRequireMachineMessage(this.TreatmentId);
+                if (String.IsNullOrEmpty(message))
+                    return true;
+                this.Param.Messages.Add(message);
+                return false;
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Warn(ex);
+                return true;
+            }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private string CallRequireMachineMessage(long treatmentId)
+        {
+            return HIS.Desktop.Plugins.Library.CheckRequireMediMate.CheckRequireMachineManager.GetMessageBeforeTreatmentFinish(treatmentId);
         }
 
         private bool CheckTreatmentFinish()

@@ -2214,6 +2214,26 @@ namespace HIS.Desktop.Plugins.ExamServiceReqExecute
             }
         }
 
+        /// <summary>TN-101 (tai lieu 3688): kiem dich vu bat buoc co may CLS khi ket thuc dieu tri (thu vien tu hien hop chan). Loi hoac thieu DLL -> cho qua.</summary>
+        private bool IsRequireMachineTreatmentFinishAllowed()
+        {
+            try
+            {
+                return CallCheckRequireMachineBeforeTreatmentFinish(this.treatmentId);
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Warn(ex);
+                return true;
+            }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private bool CallCheckRequireMachineBeforeTreatmentFinish(long treatmentId)
+        {
+            return HIS.Desktop.Plugins.Library.CheckRequireMediMate.CheckRequireMachineManager.CheckBeforeTreatmentFinish(treatmentId);
+        }
+
         bool ProcessTreatmentFinish(ref HisServiceReqExamUpdateSDO serviceReqUpdateSDO)
         {
             bool valid = true;
@@ -2222,6 +2242,10 @@ namespace HIS.Desktop.Plugins.ExamServiceReqExecute
 
                 if (chkTreatmentFinish.Checked && this.ucTreatmentFinish != null)
                 {
+                    // TN-101 (tai lieu 3688): khoa HIS.Desktop.Plugins.TreatmentFinish.CheckRequireMachineOption = 1 -> con dich vu
+                    // bat buoc co may CLS chua co may thi khong ket thuc dieu tri
+                    if (!IsRequireMachineTreatmentFinishAllowed())
+                        return false;
                     string str1 = null;
                     string str2 = null;
                     ExamTreatmentFinishResult treatmentFinish = this.treatmentFinishProcessor.GetValue(this.ucTreatmentFinish) as ExamTreatmentFinishResult;

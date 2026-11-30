@@ -46,6 +46,9 @@ namespace HIS.Desktop.Plugins.Library.CheckRequireMediMate
     /// "Da co thuoc, vat tu di kem" = ton tai dong HIS_SERE_SERV con (PARENT_ID = ID dich vu) loai Thuoc/Vat tu,
     /// chua huy (API tu loai IS_DELETE = 1) va IS_NO_EXECUTE != 1. Khong xet so luong / chung loai / dinh muc.
     /// Co dich vu duoc doc "song" qua api/HisService/Get (khong dung cache RAM) de co hieu luc ngay sau khi sua danh muc.
+    ///
+    /// TN-101 (V+ 63007, tai lieu 3688): CheckBeforeFinish* con goi CheckRequireMachineManager (dich vu "Bat buoc co may can lam sang"
+    /// chua co may -> chan), nen moi man da gan thu vien nay tu co kiem tra may, khong phai sua tung man.
     /// </summary>
     public static class CheckRequireMediMateManager
     {
@@ -76,6 +79,15 @@ namespace HIS.Desktop.Plugins.Library.CheckRequireMediMate
         /// </summary>
         public static bool CheckBeforeFinishByServiceReqIds(List<long> serviceReqIds)
         {
+            return CheckBeforeFinishByServiceReqIds(serviceReqIds, null);
+        }
+
+        /// <summary>
+        /// Nhu tren, them knownRows: dong man dang luu CUNG lan ket thuc (vd PTTT ban 2 luu may + IsFinished trong 1 lenh)
+        /// -> lay HAS_MACHINE theo giao dien thay vi du lieu da luu tren server (TN-101).
+        /// </summary>
+        public static bool CheckBeforeFinishByServiceReqIds(List<long> serviceReqIds, List<SereServCheckADO> knownRows)
+        {
             try
             {
                 if (serviceReqIds == null || serviceReqIds.Count == 0)
@@ -83,7 +95,19 @@ namespace HIS.Desktop.Plugins.Library.CheckRequireMediMate
                     return true;
                 }
 
-                List<HIS_SERE_SERV> sereServs = GetSereServByServiceReqIds(serviceReqIds.Distinct().ToList());
+                List<SereServCheckADO> sereServs = ConvertList(GetSereServByServiceReqIds(serviceReqIds.Distinct().ToList()), SereServCheckADO.From);
+                if (knownRows != null && knownRows.Count > 0)
+                {
+                    Dictionary<long, SereServCheckADO> dicKnown = knownRows.Where(o => o != null).GroupBy(o => o.ID).ToDictionary(g => g.Key, g => g.First());
+                    foreach (SereServCheckADO item in sereServs)
+                    {
+                        SereServCheckADO known;
+                        if (dicKnown.TryGetValue(item.ID, out known))
+                        {
+                            item.HAS_MACHINE = known.HAS_MACHINE;
+                        }
+                    }
+                }
                 return CheckBeforeFinish(sereServs);
             }
             catch (Exception ex)
@@ -103,11 +127,12 @@ namespace HIS.Desktop.Plugins.Library.CheckRequireMediMate
             try
             {
                 List<SereServCheckADO> missing = GetMissingMediMateServices(sereServs);
-                if (missing == null || missing.Count == 0)
+                if (missing != null && missing.Count > 0 && !ConfirmFinish(missing))
                 {
-                    return true;
+                    return false;
                 }
-                return ConfirmFinish(missing);
+                // TN-101 (tai lieu 3688): dich vu bat co "Bat buoc co may can lam sang" ma chua co may -> chan
+                return CheckRequireMachineManager.CheckBeforeFinish(sereServs);
             }
             catch (Exception ex)
             {
@@ -135,11 +160,7 @@ namespace HIS.Desktop.Plugins.Library.CheckRequireMediMate
                     return result;
                 }
 
-                // Quy tac 6: bo dich vu "khong thuc hien" / da huy / thieu khoa
-                List<SereServCheckADO> candidates = sereServs
-                    .Where(o => o != null && o.ID > 0 && o.SERVICE_ID > 0 && o.IS_DELETE != 1 && o.IS_NO_EXECUTE != 1)
-                    .GroupBy(o => o.ID).Select(g => g.First())
-                    .ToList();
+                List<SereServCheckADO> candidates = GetCandidates(sereServs);
                 if (candidates.Count == 0)
                 {
                     return result;
@@ -147,7 +168,7 @@ namespace HIS.Desktop.Plugins.Library.CheckRequireMediMate
 
                 // Buoc 1: dich vu nao bat co (doc song tu backend, khong dung cache RAM)
                 List<long> serviceIds = candidates.Select(o => o.SERVICE_ID).Distinct().ToList();
-                HashSet<long> requireServiceIds = GetRequireServiceIds(serviceIds);
+                HashSet<long> requireServiceIds = GetRequireServiceIds(serviceIds, o => o.IS_REQUIRE_MEDI_MATE == 1);
                 if (requireServiceIds == null || requireServiceIds.Count == 0)
                 {
                     // Quy tac 1: khong dich vu nao bat co -> khong goi them gi, ket thuc nhu cu
@@ -223,6 +244,12 @@ namespace HIS.Desktop.Plugins.Library.CheckRequireMediMate
         /// <summary>"Dịch vụ chưa có thuốc, vật tư đi kèm:" + moi dich vu 1 dong "- Ma - Ten" + huong dan xu ly</summary>
         public static string BuildMessage(List<SereServCheckADO> missing)
         {
+            return String.Format(ResourceMessage.DichVuChuaCoThuocVatTuDiKem, BuildServiceLines(missing));
+        }
+
+        /// <summary>Moi dich vu 1 dong "- Ma - Ten" (dung chung cho cac cau chan cua thu vien)</summary>
+        internal static string BuildServiceLines(List<SereServCheckADO> missing)
+        {
             StringBuilder lines = new StringBuilder();
             try
             {
@@ -242,7 +269,7 @@ namespace HIS.Desktop.Plugins.Library.CheckRequireMediMate
                         lines.Append(item.TDL_SERVICE_NAME);
                     }
                 }
-                return String.Format(ResourceMessage.DichVuChuaCoThuocVatTuDiKem, lines.ToString());
+                return lines.ToString();
             }
             catch (Exception ex)
             {
@@ -256,10 +283,10 @@ namespace HIS.Desktop.Plugins.Library.CheckRequireMediMate
         #region Goi backend
 
         /// <summary>
-        /// api/HisService/Get theo IDs, nhan vao ADO cuc bo de doc cot moi IS_REQUIRE_MEDI_MATE.
+        /// api/HisService/Get theo IDs, nhan vao ADO cuc bo de doc cot moi (IS_REQUIRE_MEDI_MATE, IS_REQUIRE_MACHINE) - isRequire chon co can xet.
         /// Tra ve tap SERVICE_ID bat co; null khi loi API.
         /// </summary>
-        private static HashSet<long> GetRequireServiceIds(List<long> serviceIds)
+        internal static HashSet<long> GetRequireServiceIds(List<long> serviceIds, Func<HisServiceRequireADO, bool> isRequire)
         {
             try
             {
@@ -287,7 +314,7 @@ namespace HIS.Desktop.Plugins.Library.CheckRequireMediMate
                     return null;
                 }
 
-                return new HashSet<long>(services.Where(o => o != null && o.IS_REQUIRE_MEDI_MATE == 1).Select(o => o.ID));
+                return new HashSet<long>(services.Where(o => o != null && isRequire(o)).Select(o => o.ID));
             }
             catch (Exception ex)
             {
@@ -381,7 +408,20 @@ namespace HIS.Desktop.Plugins.Library.CheckRequireMediMate
 
         #region Tien ich
 
-        private static List<SereServCheckADO> ConvertList<T>(IEnumerable<T> items, Func<T, SereServCheckADO> map)
+        /// <summary>Quy tac 6: bo dich vu "khong thuc hien" / da huy / thieu khoa; moi ID lay 1 dong. Dung chung cho kiem thuoc/vat tu va kiem may.</summary>
+        internal static List<SereServCheckADO> GetCandidates(List<SereServCheckADO> sereServs)
+        {
+            if (sereServs == null)
+            {
+                return new List<SereServCheckADO>();
+            }
+            return sereServs
+                .Where(o => o != null && o.ID > 0 && o.SERVICE_ID > 0 && o.IS_DELETE != 1 && o.IS_NO_EXECUTE != 1)
+                .GroupBy(o => o.ID).Select(g => g.First())
+                .ToList();
+        }
+
+        internal static List<SereServCheckADO> ConvertList<T>(IEnumerable<T> items, Func<T, SereServCheckADO> map)
         {
             List<SereServCheckADO> result = new List<SereServCheckADO>();
             try

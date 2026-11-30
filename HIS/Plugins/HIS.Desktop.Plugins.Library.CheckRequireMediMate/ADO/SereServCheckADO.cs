@@ -42,6 +42,12 @@ namespace HIS.Desktop.Plugins.Library.CheckRequireMediMate.ADO
 
         public short? IS_DELETE { get; set; }
 
+        /// <summary>
+        /// TN-101 (tai lieu 3688): man biet may dang chon ma chua luu (vd PTTT luu may + ket thuc trong 1 lenh) thi gan true/false;
+        /// null = thu vien tu doc may da luu (HIS_SERE_SERV_EXT / HIS_SERE_SERV_TEIN).
+        /// </summary>
+        public bool? HAS_MACHINE { get; set; }
+
         public static SereServCheckADO From(HIS_SERE_SERV data)
         {
             if (data == null) return null;
