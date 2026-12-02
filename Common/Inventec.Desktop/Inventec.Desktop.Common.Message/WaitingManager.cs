@@ -208,9 +208,11 @@ namespace Inventec.Desktop.Common.Message
         {
             try
             {
-                if (CurrentSplashScreenManager != null && CurrentSplashScreenManager.IsSplashFormVisible)
+                //Giữ tham chiếu cục bộ: luồng khác có thể Dispose/gán lại CurrentSplashScreenManager giữa 2 lệnh
+                SplashScreenManager manager = CurrentSplashScreenManager;
+                if (manager != null && manager.IsSplashFormVisible)
                 {
-                    CurrentSplashScreenManager.CloseWaitForm();
+                    manager.CloseWaitForm();
                 }
                 IsShow = false;
                 //Inventec.Common.Logging.LogSystem.Info("CloseForm IsSplashFormVisible: " + CurrentSplashScreenManager.IsSplashFormVisible);
@@ -238,10 +240,11 @@ namespace Inventec.Desktop.Common.Message
             try
             {
                 Thread.Sleep(pendingTime * 2);
-                if (CurrentSplashScreenManager != null && CurrentSplashScreenManager.IsSplashFormVisible)
+                SplashScreenManager manager = CurrentSplashScreenManager;
+                if (manager != null && manager.IsSplashFormVisible)
                 {
                     //Inventec.Common.Logging.LogSystem.Info("Check IsSplashFormVisible: " + CurrentSplashScreenManager.IsSplashFormVisible);
-                    CurrentSplashScreenManager.CloseWaitForm();
+                    manager.CloseWaitForm();
                 }
             }
             catch (Exception ex)
@@ -256,18 +259,34 @@ namespace Inventec.Desktop.Common.Message
         {
             try
             {
-                foreach (Form item in Application.OpenForms)
+                //HTBC-220: form chờ thuộc luồng splash của DevExpress -> KHÔNG gọi Close() trực tiếp từ luồng hiện tại
+                //(Close() đọc Handle; nếu đúng lúc luồng splash vừa hủy cửa sổ thì WinForms tạo lại handle trên luồng này,
+                //luồng splash Dispose() gặp cờ "đang tạo handle" -> InvalidOperationException -> HIS.exe bị tắt).
+                //Chụp danh sách trước khi duyệt và đẩy lệnh đóng về đúng luồng sở hữu form.
+                Form[] openForms = new Form[Application.OpenForms.Count];
+                ((System.Collections.ICollection)Application.OpenForms).CopyTo(openForms, 0);
+                foreach (Form item in openForms)
                 {
-                    if (item.Name == formName)
+                    if (item == null || item.IsDisposed || item.Name != formName)
+                        continue;
+                    try
                     {
-                        item.Close();
-                        //Inventec.Common.Logging.LogSystem.Debug("CloseForm__CloseFormByName__frmWaitForm");
+                        if (!item.IsHandleCreated)
+                            continue;
+                        if (item.InvokeRequired)
+                            item.BeginInvoke(new MethodInvoker(item.Close));
+                        else
+                            item.Close();
+                    }
+                    catch (Exception ex)
+                    {
+                        Inventec.Common.Logging.LogSystem.Warn("CloseFormByName: khong dong duoc " + formName, ex);
                     }
                 }
             }
             catch (Exception exx)
             {
-                //Inventec.Common.Logging.LogSystem.Error(exx);
+                Inventec.Common.Logging.LogSystem.Warn("CloseFormByName loi", exx);
             }
         }
     }

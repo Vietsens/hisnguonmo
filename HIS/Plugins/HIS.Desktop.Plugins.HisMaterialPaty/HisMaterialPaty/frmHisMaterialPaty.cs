@@ -137,6 +137,7 @@ namespace HIS.Desktop.Plugins.HisMaterialPaty
             try
             {
                 MeShow();
+                InitKeepImpVat();
             }
             catch (Exception ex)
             {
