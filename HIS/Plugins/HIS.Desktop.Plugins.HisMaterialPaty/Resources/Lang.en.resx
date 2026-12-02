@@ -395,4 +395,7 @@
     <value>Keyword search</value>
     <comment>Từ khóa tìm kiếm</comment>
   </data>
+  <data name="frmHisMaterialPaty.lciPriceAfterVat.Text" xml:space="preserve">
+    <value>Price after VAT:</value>
+  </data>
 </root>

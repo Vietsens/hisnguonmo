@@ -136,6 +136,7 @@ namespace HIS.Desktop.Plugins.HisMedicinePaty
             try
             {
                 MeShow();
+                InitKeepImpVat();
             }
             catch (Exception ex)
             {
