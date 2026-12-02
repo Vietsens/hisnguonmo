@@ -31,6 +31,7 @@ namespace HIS.Desktop.Plugins.MedicineIsUsedPatient.ADO
         public string SERVICE_REQ_CODE { get; set; }
         public string REQUEST_LOGINNAME { get; set; }
         public string REQUEST_USERNAME { get; set; }
+        public long? REQUEST_DEPARTMENT_ID { get; set; }
         public string INTRUCTION_DATE { get; set; }
         public long INTRUCTION_TIME { get; set; }
         public long? MEDIMATE_ID { get; set; }

@@ -60,6 +60,10 @@ namespace HIS.Desktop.Plugins.MedicineIsUsedPatient.MedicineIsUsedPatient
         #region Declare
         private Inventec.Desktop.Common.Modules.Module ModuleData;
         private HIS_TREATMENT currentTreatment;
+        //Khoa cua phong dang lam viec - chi dung khi bat cau hinh IsNotAllowUpdateOtherDepartment
+        private long? workingDepartmentId;
+        private string workingDepartmentName;
+        private bool isShowingOtherDepartmentWarning;
         #endregion
 
         public frmMedicineIsUsedPatient(Inventec.Desktop.Common.Modules.Module moduleData, string _treatmentCode)
@@ -68,6 +72,8 @@ namespace HIS.Desktop.Plugins.MedicineIsUsedPatient.MedicineIsUsedPatient
             InitializeComponent();
             try
             {
+                this.treeMedicineIsUsePt.ShowingEditor += treeMedicineIsUsePt_ShowingEditor;
+                this.gridView1.ShowingEditor += gridView1_ShowingEditor;
                 SetIcon();
                 this.ModuleData = moduleData;
                 if (moduleData != null)
@@ -99,6 +105,10 @@ namespace HIS.Desktop.Plugins.MedicineIsUsedPatient.MedicineIsUsedPatient
             try
             {
                 HisConfigCFG.LoadConfig();
+                if (HisConfigCFG.IsNotAllowUpdateOtherDepartment)
+                {
+                    InitWorkingDepartment();
+                }
                 InitComboStatus();
 
                 // Cấu hình cho phép chọn giờ, phút, giây trong repDateEna
@@ -300,6 +310,7 @@ namespace HIS.Desktop.Plugins.MedicineIsUsedPatient.MedicineIsUsedPatient
                                     ado.SERVICE_REQ_CODE = servicereq.SERVICE_REQ_CODE;
                                     ado.REQUEST_LOGINNAME = servicereq.REQUEST_LOGINNAME;
                                     ado.REQUEST_USERNAME = servicereq.REQUEST_USERNAME;
+                                    ado.REQUEST_DEPARTMENT_ID = servicereq.REQUEST_DEPARTMENT_ID;
                                     ado.USE_TIME = servicereq.USE_TIME;
                                 }
 
@@ -349,6 +360,7 @@ namespace HIS.Desktop.Plugins.MedicineIsUsedPatient.MedicineIsUsedPatient
                                     ado.SERVICE_REQ_CODE = servicereq.SERVICE_REQ_CODE;
                                     ado.REQUEST_LOGINNAME = servicereq.REQUEST_LOGINNAME;
                                     ado.REQUEST_USERNAME = servicereq.REQUEST_USERNAME;
+                                    ado.REQUEST_DEPARTMENT_ID = servicereq.REQUEST_DEPARTMENT_ID;
                                     ado.USE_TIME = servicereq.USE_TIME;
                                 }
 
@@ -630,6 +642,12 @@ namespace HIS.Desktop.Plugins.MedicineIsUsedPatient.MedicineIsUsedPatient
                     bool isChecked = e.NewValue is bool isUsed && isUsed;
                     var treeList = usedCheckEdit.Parent as TreeList;
                     var rowData = treeList.GetDataRecordByNode(treeList.FocusedNode) as ExpMestMediMateADO;
+                    if (IsOtherDepartmentRow(rowData))
+                    {
+                        e.Cancel = true;
+                        ShowOtherDepartmentWarning(GetOtherDepartmentMessage(rowData));
+                        return;
+                    }
 
                     var useTime = isChecked ? Inventec.Common.DateTime.Convert.SystemDateTimeToTimeNumber(DateTime.Now) : null;
                     if (rowData != null && (!useTime.HasValue || rowData.INTRUCTION_TIME < useTime.Value))
@@ -850,7 +868,8 @@ namespace HIS.Desktop.Plugins.MedicineIsUsedPatient.MedicineIsUsedPatient
                 data = bindingList.ToList();
             }
 
-            return data != null && data.Count(o => !o.IS_PARENT) == data.Count(o => !o.IS_PARENT && o.IS_USED == true);
+            //Bat cau hinh IsNotAllowUpdateOtherDepartment: chi tinh cac dong do khoa dang lam viec chi dinh
+            return data != null && data.Count(o => !o.IS_PARENT && !IsOtherDepartmentRow(o)) == data.Count(o => !o.IS_PARENT && !IsOtherDepartmentRow(o) && o.IS_USED == true);
         }
 
 
@@ -907,23 +926,34 @@ namespace HIS.Desktop.Plugins.MedicineIsUsedPatient.MedicineIsUsedPatient
                         }
                         IsMouseDown = true;
                         hit.Column.OptionsColumn.AllowSort = false;
+                        if (HisConfigCFG.IsNotAllowUpdateOtherDepartment && !HasWorkingDepartmentRow(tree))
+                        {
+                            XtraMessageBox.Show(GetNoWorkingDepartmentRowMessage(), "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            return;
+                        }
                         bool isUsed = false;
                         if (!IsAllSelectedReRun(tree))
                         {
                             isUsed = true;
                         }
                         string text = isUsed ? "đã dùng" : "chưa dùng";
-                        if (MessageBox.Show("Bạn có muốn chuyển tất cả sang " + text + " không?", "", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                        string confirmMessage = "Bạn có muốn chuyển tất cả sang " + text + " không?";
+                        if (HisConfigCFG.IsNotAllowUpdateOtherDepartment)
+                        {
+                            confirmMessage = "Bạn có muốn chuyển tất cả thuốc/vật tư do khoa đang làm việc (" + this.workingDepartmentName + ") chỉ định sang " + text + " không?";
+                        }
+                        if (MessageBox.Show(confirmMessage, "", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                         {
                             return;
                         }
                         List<ExpMestMediMateADO> listResultCheck = null;
                         if (tree != null && tree.DataSource != null && tree.DataSource is BindingList<ExpMestMediMateADO> bindingList)
                         {
+                            //Bat cau hinh IsNotAllowUpdateOtherDepartment: bo qua thuoc/vat tu do khoa khac chi dinh
                             if (isUsed)//Lấy các thuốc, vt của bệnh nhân chưa dùng để chuyển sang đã dùng
-                                listResultCheck = bindingList.Where(o => !o.IS_PARENT && (o.IS_USED == null || o.IS_USED == false)).ToList();
+                                listResultCheck = bindingList.Where(o => !o.IS_PARENT && !IsOtherDepartmentRow(o) && (o.IS_USED == null || o.IS_USED == false)).ToList();
                             else
-                                listResultCheck = bindingList.Where(o => !o.IS_PARENT && o.IS_USED == true).ToList();
+                                listResultCheck = bindingList.Where(o => !o.IS_PARENT && !IsOtherDepartmentRow(o) && o.IS_USED == true).ToList();
                         }
                         else
                             return;
@@ -1354,6 +1384,10 @@ namespace HIS.Desktop.Plugins.MedicineIsUsedPatient.MedicineIsUsedPatient
                 if (usedTimeEdit != null)
                 {
                     var rowData = treeList.GetDataRecordByNode(treeList.FocusedNode) as ExpMestMediMateADO;
+                    if (IsOtherDepartmentRow(rowData))
+                    {
+                        return;
+                    }
                     if (rowData != null)
                     {
                         bool isUsed = rowData.IS_USED.HasValue && rowData.IS_USED.Value;
@@ -1670,6 +1704,10 @@ namespace HIS.Desktop.Plugins.MedicineIsUsedPatient.MedicineIsUsedPatient
             try
             {
                 TimeUsed data = (TimeUsed)gridView1.GetFocusedRow();
+                if (IsOtherDepartmentRow(GetPopupRowData()))
+                {
+                    return;
+                }
                 if (data != null)
                 {
                     DateEdit dtTime = sender as DateEdit;
@@ -1709,6 +1747,12 @@ namespace HIS.Desktop.Plugins.MedicineIsUsedPatient.MedicineIsUsedPatient
 
             try
             {
+                var popupRowData = GetPopupRowData();
+                if (IsOtherDepartmentRow(popupRowData))
+                {
+                    ShowOtherDepartmentWarning(GetOtherDepartmentMessage(popupRowData));
+                    return;
+                }
                 if (e.Button.Kind == DevExpress.XtraEditors.Controls.ButtonPredefines.Plus)
                 {
                     var list = gridControl1.DataSource as IList<TimeUsed>;
@@ -1753,6 +1797,12 @@ namespace HIS.Desktop.Plugins.MedicineIsUsedPatient.MedicineIsUsedPatient
 
             try
             {
+                var popupRowData = GetPopupRowData();
+                if (IsOtherDepartmentRow(popupRowData))
+                {
+                    ShowOtherDepartmentWarning(GetOtherDepartmentMessage(popupRowData));
+                    return;
+                }
 
                 var list = gridControl1.DataSource as IList<TimeUsed>;
                 if (list == null || list.Count == 0)
@@ -1843,6 +1893,16 @@ namespace HIS.Desktop.Plugins.MedicineIsUsedPatient.MedicineIsUsedPatient
                 var rowData = treeList.GetDataRecordByNode(treeList.FocusedNode) as ExpMestMediMateADO;
                 if (rowData == null || rowData.IS_PARENT)
                 {
+                    return;
+                }
+
+                //Thuoc/vat tu do khoa khac chi dinh: chi xem, OK chi dong popup, khong ghi gi vao dong
+                if (IsOtherDepartmentRow(rowData))
+                {
+                    if (popupControlContainer1 != null && popupControlContainer1.Visible)
+                    {
+                        popupControlContainer1.HidePopup();
+                    }
                     return;
                 }
 
@@ -2043,7 +2103,8 @@ namespace HIS.Desktop.Plugins.MedicineIsUsedPatient.MedicineIsUsedPatient
                 }
 
                 List<HisExpMediMateUsedSDO> saveList = new List<HisExpMediMateUsedSDO>();
-                foreach (var item in data.Where(o => !o.IS_PARENT))
+                //Bat cau hinh IsNotAllowUpdateOtherDepartment: khong gui thuoc/vat tu do khoa khac chi dinh
+                foreach (var item in data.Where(o => !o.IS_PARENT && !IsOtherDepartmentRow(o)))
                 {
                     if (item.EXP_MEDIMATE_USEDs == null || item.EXP_MEDIMATE_USEDs.Count == 0)
                     {
@@ -2144,7 +2205,7 @@ namespace HIS.Desktop.Plugins.MedicineIsUsedPatient.MedicineIsUsedPatient
 
                 Dictionary<string, List<string>> dicMess = new Dictionary<string, List<string>>();
 
-                foreach (var rowData in data.Where(o => !o.IS_PARENT))
+                foreach (var rowData in data.Where(o => !o.IS_PARENT && !IsOtherDepartmentRow(o)))
                 {
                     if (rowData == null)
                     {
@@ -2284,5 +2345,214 @@ namespace HIS.Desktop.Plugins.MedicineIsUsedPatient.MedicineIsUsedPatient
                 return false;
             }
         }
+
+        #region Khong cap nhat thuoc/vat tu cua khoa khac (cau hinh IsNotAllowUpdateOtherDepartment)
+        /// <summary>
+        /// Lay khoa cua phong dang lam viec (phong ma man hinh duoc mo cung).
+        /// </summary>
+        private void InitWorkingDepartment()
+        {
+            try
+            {
+                this.workingDepartmentId = null;
+                this.workingDepartmentName = null;
+                if (this.ModuleData == null)
+                {
+                    return;
+                }
+
+                var workPlace = HIS.Desktop.LocalStorage.LocalData.WorkPlace.GetWorkPlace(this.ModuleData);
+                if (workPlace != null && workPlace.DepartmentId > 0)
+                {
+                    this.workingDepartmentId = workPlace.DepartmentId;
+                    this.workingDepartmentName = workPlace.DepartmentName;
+                }
+                else
+                {
+                    var room = HIS.Desktop.LocalStorage.BackendData.BackendDataWorker.Get<V_HIS_ROOM>().FirstOrDefault(o => o.ID == this.ModuleData.RoomId);
+                    if (room != null && room.DEPARTMENT_ID > 0)
+                    {
+                        this.workingDepartmentId = room.DEPARTMENT_ID;
+                        this.workingDepartmentName = room.DEPARTMENT_NAME;
+                    }
+                }
+                Inventec.Common.Logging.LogSystem.Debug("InitWorkingDepartment: RoomId=" + this.ModuleData.RoomId + ", DepartmentId=" + this.workingDepartmentId);
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Error(ex);
+            }
+        }
+
+        /// <summary>
+        /// Dong thuoc/vat tu do khoa khac chi dinh (khoa chi dinh cua y lenh khac khoa dang lam viec).
+        /// Tat cau hinh -> luon false.
+        /// </summary>
+        private bool IsOtherDepartmentRow(ExpMestMediMateADO rowData)
+        {
+            if (!HisConfigCFG.IsNotAllowUpdateOtherDepartment || rowData == null || rowData.IS_PARENT)
+            {
+                return false;
+            }
+            if (!this.workingDepartmentId.HasValue)
+            {
+                return true;
+            }
+            return rowData.REQUEST_DEPARTMENT_ID != this.workingDepartmentId.Value;
+        }
+
+        private bool HasWorkingDepartmentRow(TreeList tree)
+        {
+            var bindingList = tree != null ? tree.DataSource as BindingList<ExpMestMediMateADO> : null;
+            return bindingList != null && bindingList.Any(o => o != null && !o.IS_PARENT && !IsOtherDepartmentRow(o));
+        }
+
+        private ExpMestMediMateADO GetPopupRowData()
+        {
+            if (treeMedicineIsUsePt.FocusedNode == null)
+            {
+                return null;
+            }
+            return treeMedicineIsUsePt.GetDataRecordByNode(treeMedicineIsUsePt.FocusedNode) as ExpMestMediMateADO;
+        }
+
+        private string GetDepartmentName(long? departmentId)
+        {
+            try
+            {
+                if (departmentId.HasValue)
+                {
+                    var department = HIS.Desktop.LocalStorage.BackendData.BackendDataWorker.Get<HIS_DEPARTMENT>().FirstOrDefault(o => o.ID == departmentId.Value);
+                    if (department != null)
+                    {
+                        return department.DEPARTMENT_NAME;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Error(ex);
+            }
+            return "";
+        }
+
+        private string GetUnknownWorkingDepartmentMessage()
+        {
+            return "Không xác định được khoa của phòng đang làm việc nên không được cập nhật thông tin thuốc/vật tư.";
+        }
+
+        private string GetOtherDepartmentMessage(ExpMestMediMateADO rowData)
+        {
+            if (!this.workingDepartmentId.HasValue)
+            {
+                return GetUnknownWorkingDepartmentMessage();
+            }
+            return String.Format("Không được cập nhật thông tin thuốc/vật tư của khoa khác.\r\nKhoa chỉ định: {0}\r\nKhoa đang làm việc: {1}",
+                GetDepartmentName(rowData != null ? rowData.REQUEST_DEPARTMENT_ID : null),
+                this.workingDepartmentName);
+        }
+
+        private string GetNoWorkingDepartmentRowMessage()
+        {
+            if (!this.workingDepartmentId.HasValue)
+            {
+                return GetUnknownWorkingDepartmentMessage();
+            }
+            return String.Format("Không có thuốc/vật tư nào do khoa đang làm việc ({0}) chỉ định để cập nhật.", this.workingDepartmentName);
+        }
+
+        /// <summary>
+        /// Hien thong bao sau khi da huy thao tac (BeginInvoke) - khong show modal khi editor tren luoi dang mo.
+        /// </summary>
+        private void ShowOtherDepartmentWarning(string message)
+        {
+            try
+            {
+                if (this.isShowingOtherDepartmentWarning)
+                {
+                    return;
+                }
+                this.isShowingOtherDepartmentWarning = true;
+                this.BeginInvoke(new Action(() =>
+                {
+                    try
+                    {
+                        XtraMessageBox.Show(message, "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                    catch (Exception exShow)
+                    {
+                        Inventec.Common.Logging.LogSystem.Error(exShow);
+                    }
+                    finally
+                    {
+                        this.isShowingOtherDepartmentWarning = false;
+                    }
+                }));
+            }
+            catch (Exception ex)
+            {
+                this.isShowingOtherDepartmentWarning = false;
+                Inventec.Common.Logging.LogSystem.Error(ex);
+            }
+        }
+
+        private void treeMedicineIsUsePt_ShowingEditor(object sender, CancelEventArgs e)
+        {
+            try
+            {
+                if (!HisConfigCFG.IsNotAllowUpdateOtherDepartment)
+                {
+                    return;
+                }
+                TreeList tree = sender as TreeList;
+                if (tree == null || tree.FocusedNode == null || tree.FocusedColumn == null)
+                {
+                    return;
+                }
+                string fieldName = tree.FocusedColumn.FieldName;
+                if (fieldName != "IS_USED" && fieldName != "USED_TIME_STR")
+                {
+                    return;
+                }
+                var rowData = tree.GetDataRecordByNode(tree.FocusedNode) as ExpMestMediMateADO;
+                if (!IsOtherDepartmentRow(rowData))
+                {
+                    return;
+                }
+                //Thoi gian dung chi sua duoc khi da tick da dung -> chua dung thi giu nhu cu
+                if (fieldName == "USED_TIME_STR" && !(rowData.IS_USED.HasValue && rowData.IS_USED.Value))
+                {
+                    return;
+                }
+                e.Cancel = true;
+                ShowOtherDepartmentWarning(GetOtherDepartmentMessage(rowData));
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Error(ex);
+            }
+        }
+
+        private void gridView1_ShowingEditor(object sender, CancelEventArgs e)
+        {
+            try
+            {
+                if (!HisConfigCFG.IsNotAllowUpdateOtherDepartment)
+                {
+                    return;
+                }
+                var popupRowData = GetPopupRowData();
+                if (IsOtherDepartmentRow(popupRowData))
+                {
+                    e.Cancel = true;
+                    ShowOtherDepartmentWarning(GetOtherDepartmentMessage(popupRowData));
+                }
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Error(ex);
+            }
+        }
+        #endregion
     }
 }

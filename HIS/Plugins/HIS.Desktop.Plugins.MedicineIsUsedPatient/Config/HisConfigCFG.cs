@@ -32,9 +32,12 @@ namespace HIS.Desktop.Plugins.MedicineIsUsedPatient.Config
 
         private const string ELECTRONIC_BILL__PRINT_NUM_COPY = "CONFIG_KEY__HIS_DESKTOP__ELECTRONIC_BILL__PRINT_NUM_COPY";
         private const string PlatformOptionCFG = "Inventec.Common.DocumentViewer.PlatformOption";
+        //1: Tai khoan khong duoc cap nhat thuoc/vat tu do khoa khac chi dinh (van hien thi de tra soat)
+        private const string IS_NOT_ALLOW_UPDATE_OTHER_DEPARTMENT_CFG = "HIS.Desktop.Plugins.MedicineIsUsedPatient.IsNotAllowUpdateOtherDepartment";
 
         internal static int E_BILL__PRINT_NUM_COPY;
         internal static int PlatformOption;
+        internal static bool IsNotAllowUpdateOtherDepartment;
 
         internal static string PatientTypeCode__BHYT;
         internal static string PatientTypeCode__VP;
@@ -54,6 +57,7 @@ namespace HIS.Desktop.Plugins.MedicineIsUsedPatient.Config
 
                 E_BILL__PRINT_NUM_COPY = HIS.Desktop.LocalStorage.ConfigApplication.ConfigApplicationWorker.Get<int>(ELECTRONIC_BILL__PRINT_NUM_COPY);
                 PlatformOption = HisConfigs.Get<int>(PlatformOptionCFG);
+                IsNotAllowUpdateOtherDepartment = (GetValue(IS_NOT_ALLOW_UPDATE_OTHER_DEPARTMENT_CFG) ?? "").Trim() == "1";
             }
             catch (Exception ex)
             {
