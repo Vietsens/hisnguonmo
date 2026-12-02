@@ -133,6 +133,8 @@ namespace HIS.Desktop.Plugins.HisExportMestMedicine
                         HisExpMestSDO unexportSdo = new HisExpMestSDO();
                         unexportSdo.ExpMestId = expMest.ID;
                         unexportSdo.ReqRoomId = reqRoomId;
+                        //60759: hoan kho tu dong sau khi huy giao dich -> gui san ly do huy (phieu cua thang da qua)
+                        unexportSdo.CancelReason = "Hủy giao dịch";
                         Inventec.Common.Logging.LogSystem.Info("RestoreAfterCancelInvoice: Call API api/HisExpMest/Unexport"
                             + Inventec.Common.Logging.LogUtil.TraceData(Inventec.Common.Logging.LogUtil.GetMemberName(() => unexportSdo), unexportSdo));
                         var unexportResult = new BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/Unexport", ApiConsumers.MosConsumer, unexportSdo, param);
@@ -151,6 +153,8 @@ namespace HIS.Desktop.Plugins.HisExportMestMedicine
                         HisExpMestSDO unapproveSdo = new HisExpMestSDO();
                         unapproveSdo.ExpMestId = expMest.ID;
                         unapproveSdo.ReqRoomId = reqRoomId;
+                        //60759: huy duyet tu dong sau khi huy giao dich -> gui san ly do huy (phieu cua thang da qua)
+                        unapproveSdo.CancelReason = "Hủy giao dịch";
                         Inventec.Common.Logging.LogSystem.Info("RestoreAfterCancelInvoice: Call API api/HisExpMest/Unapprove"
                             + Inventec.Common.Logging.LogUtil.TraceData(Inventec.Common.Logging.LogUtil.GetMemberName(() => unapproveSdo), unapproveSdo));
                         var unapproveResult = new BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/Unapprove", ApiConsumers.MosConsumer, unapproveSdo, param);

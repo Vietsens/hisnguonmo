@@ -1906,6 +1906,17 @@ namespace HIS.Desktop.Plugins.HisRadixChangeCabinetList
 
                     var rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>(
                "api/HisExpMest/BaseUnexport", ApiConsumers.MosConsumer, hisExpMestApproveSDO, param);
+                    //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                    if (rs == null && PastMonthCancelReason.IsNeedReason(param))
+                    {
+                        string cancelReason = PastMonthCancelReason.AskReason(param);
+                        if (cancelReason != null)
+                        {
+                            hisExpMestApproveSDO.CancelReason = cancelReason;
+                            rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>(
+               "api/HisExpMest/BaseUnexport", ApiConsumers.MosConsumer, hisExpMestApproveSDO, param);
+                        }
+                    }
                     if (rs != null)
                     {
                         success = true;
@@ -2557,6 +2568,16 @@ namespace HIS.Desktop.Plugins.HisRadixChangeCabinetList
                                 {
                                     var griddata = (List<V_HIS_EXP_MEST_4>)gridControl.DataSource;
                                     var apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/AggrExamUnapprove", ApiConsumer.ApiConsumers.MosConsumer, data, param);
+                                    //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                                    if (apiresul == null && PastMonthCancelReason.IsNeedReason(param))
+                                    {
+                                        string cancelReason = PastMonthCancelReason.AskReason(param);
+                                        if (cancelReason != null)
+                                        {
+                                            data.CancelReason = cancelReason;
+                                            apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/AggrExamUnapprove", ApiConsumer.ApiConsumers.MosConsumer, data, param);
+                                        }
+                                    }
                                     if (apiresul != null)
                                     {
                                         foreach (var item in griddata)
@@ -2600,6 +2621,16 @@ namespace HIS.Desktop.Plugins.HisRadixChangeCabinetList
                                 {
                                     var griddata = (List<V_HIS_EXP_MEST_4>)gridControl.DataSource;
                                     var apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/InPresUnapprove", ApiConsumer.ApiConsumers.MosConsumer, data, param);
+                                    //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                                    if (apiresul == null && PastMonthCancelReason.IsNeedReason(param))
+                                    {
+                                        string cancelReason = PastMonthCancelReason.AskReason(param);
+                                        if (cancelReason != null)
+                                        {
+                                            data.CancelReason = cancelReason;
+                                            apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/InPresUnapprove", ApiConsumer.ApiConsumers.MosConsumer, data, param);
+                                        }
+                                    }
                                     if (apiresul != null)
                                     {
                                         foreach (var item in griddata)
@@ -2644,6 +2675,16 @@ namespace HIS.Desktop.Plugins.HisRadixChangeCabinetList
                                 {
                                     var griddata = (List<V_HIS_EXP_MEST_4>)gridControl.DataSource;
                                     var apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/Unapprove", ApiConsumer.ApiConsumers.MosConsumer, data, param);
+                                    //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                                    if (apiresul == null && PastMonthCancelReason.IsNeedReason(param))
+                                    {
+                                        string cancelReason = PastMonthCancelReason.AskReason(param);
+                                        if (cancelReason != null)
+                                        {
+                                            data.CancelReason = cancelReason;
+                                            apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/Unapprove", ApiConsumer.ApiConsumers.MosConsumer, data, param);
+                                        }
+                                    }
                                     if (apiresul != null)
                                     {
                                         foreach (var item in griddata)
@@ -3092,6 +3133,17 @@ namespace HIS.Desktop.Plugins.HisRadixChangeCabinetList
                                     var griddata = (List<V_HIS_EXP_MEST_4>)gridControl.DataSource;
                                     var rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>(
                                "api/HisExpMest/AggrExamUnexport", ApiConsumers.MosConsumer, hisExpMestApproveSDO, param);
+                                    //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                                    if (rs == null && PastMonthCancelReason.IsNeedReason(param))
+                                    {
+                                        string cancelReason = PastMonthCancelReason.AskReason(param);
+                                        if (cancelReason != null)
+                                        {
+                                            hisExpMestApproveSDO.CancelReason = cancelReason;
+                                            rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>(
+                               "api/HisExpMest/AggrExamUnexport", ApiConsumers.MosConsumer, hisExpMestApproveSDO, param);
+                                        }
+                                    }
                                     if (rs != null)
                                     {
                                         foreach (var item in griddata)
@@ -3137,6 +3189,17 @@ namespace HIS.Desktop.Plugins.HisRadixChangeCabinetList
                                     var griddata = (List<V_HIS_EXP_MEST_4>)gridControl.DataSource;
                                     var rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>(
                                "api/HisExpMest/InPresUnexport", ApiConsumers.MosConsumer, hisExpMestApproveSDO, param);
+                                    //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                                    if (rs == null && PastMonthCancelReason.IsNeedReason(param))
+                                    {
+                                        string cancelReason = PastMonthCancelReason.AskReason(param);
+                                        if (cancelReason != null)
+                                        {
+                                            hisExpMestApproveSDO.CancelReason = cancelReason;
+                                            rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>(
+                               "api/HisExpMest/InPresUnexport", ApiConsumers.MosConsumer, hisExpMestApproveSDO, param);
+                                        }
+                                    }
                                     if (rs != null)
                                     {
                                         foreach (var item in griddata)
@@ -3183,6 +3246,17 @@ namespace HIS.Desktop.Plugins.HisRadixChangeCabinetList
                                     var griddata = (List<V_HIS_EXP_MEST_4>)gridControl.DataSource;
                                     var rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>(
                                "api/HisExpMest/Unexport", ApiConsumers.MosConsumer, hisExpMestApproveSDO, param);
+                                    //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                                    if (rs == null && PastMonthCancelReason.IsNeedReason(param))
+                                    {
+                                        string cancelReason = PastMonthCancelReason.AskReason(param);
+                                        if (cancelReason != null)
+                                        {
+                                            hisExpMestApproveSDO.CancelReason = cancelReason;
+                                            rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>(
+                               "api/HisExpMest/Unexport", ApiConsumers.MosConsumer, hisExpMestApproveSDO, param);
+                                        }
+                                    }
                                     if (rs != null)
                                     {
                                         foreach (var item in griddata)

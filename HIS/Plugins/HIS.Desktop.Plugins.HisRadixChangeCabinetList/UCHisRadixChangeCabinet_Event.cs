@@ -204,6 +204,16 @@ namespace HIS.Desktop.Plugins.HisRadixChangeCabinetList
                     {
                         var datagridcontrol = (List<V_HIS_EXP_MEST_4>)gridControl.DataSource;
                         var apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/BaseUnapprove", ApiConsumer.ApiConsumers.MosConsumer, ado, param);
+                        //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                        if (apiresul == null && PastMonthCancelReason.IsNeedReason(param))
+                        {
+                            string cancelReason = PastMonthCancelReason.AskReason(param);
+                            if (cancelReason != null)
+                            {
+                                ado.CancelReason = cancelReason;
+                                apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/BaseUnapprove", ApiConsumer.ApiConsumers.MosConsumer, ado, param);
+                            }
+                        }
                         if (apiresul != null)
                         {
                             btnSearch_Click(null, null);
@@ -461,6 +471,16 @@ namespace HIS.Desktop.Plugins.HisRadixChangeCabinetList
                     {
                         var datagridcontrol = (List<V_HIS_EXP_MEST_4>)gridControl.DataSource;
                         var apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/BaseUnapprove", ApiConsumer.ApiConsumers.MosConsumer, data, param);
+                        //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                        if (apiresul == null && PastMonthCancelReason.IsNeedReason(param))
+                        {
+                            string cancelReason = PastMonthCancelReason.AskReason(param);
+                            if (cancelReason != null)
+                            {
+                                data.CancelReason = cancelReason;
+                                apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/BaseUnapprove", ApiConsumer.ApiConsumers.MosConsumer, data, param);
+                            }
+                        }
                         if (apiresul != null)
                         {
                             foreach (var item in datagridcontrol)

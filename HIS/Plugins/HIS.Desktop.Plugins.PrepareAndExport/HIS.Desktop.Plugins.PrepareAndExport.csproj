@@ -147,6 +147,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="PastMonthCancelReason.cs" />
     <Compile Include="ADO\ExpMestADO.cs" />
     <Compile Include="frmConfig.cs">
       <SubType>Form</SubType>

@@ -1203,9 +1203,24 @@ namespace HIS.Desktop.Plugins.AggrImpMestList
                 Inventec.Common.Mapper.DataObjectMapper.Map<MOS.EFMODEL.DataModels.HIS_IMP_MEST>(data, row);
                 data.ID = row.ID;
                 data.IMP_MEST_STT_ID = IMSys.DbConfig.HIS_RS.HIS_IMP_MEST_STT.ID__APPROVAL;
+                //60759: goi route moi nhan SDO co ly do huy (route cu chi dung ID cua phieu)
+                MOS.SDO.HisImpMestCancelImportSDO cancelImportSdo = new MOS.SDO.HisImpMestCancelImportSDO();
+                cancelImportSdo.ImpMestId = data.ID;
                 var apiresul = new Inventec.Common.Adapter.BackendAdapter
                     (param).Post<MOS.EFMODEL.DataModels.HIS_IMP_MEST>
-                    ("api/HisImpMest/AggrUnimport", ApiConsumer.ApiConsumers.MosConsumer, data, param);
+                    ("api/HisImpMest/AggrUnimportWithReason", ApiConsumer.ApiConsumers.MosConsumer, cancelImportSdo, param);
+                //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                if (apiresul == null && PastMonthCancelReason.IsNeedReason(param))
+                {
+                    string cancelReason = PastMonthCancelReason.AskReason(param);
+                    if (cancelReason != null)
+                    {
+                        cancelImportSdo.CancelReason = cancelReason;
+                        apiresul = new Inventec.Common.Adapter.BackendAdapter
+                            (param).Post<MOS.EFMODEL.DataModels.HIS_IMP_MEST>
+                            ("api/HisImpMest/AggrUnimportWithReason", ApiConsumer.ApiConsumers.MosConsumer, cancelImportSdo, param);
+                    }
+                }
                 if (apiresul != null)
                 {
                     success = true;

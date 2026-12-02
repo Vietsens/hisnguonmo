@@ -671,6 +671,20 @@ namespace HIS.Desktop.Plugins.PrepareAndExportByArea.Run
                                                          ApiConsumer.ApiConsumers.MosConsumer,
                                                          sdo,
                                                          param);
+                        //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                        if (apiResults == null && PastMonthCancelReason.IsNeedReason(param))
+                        {
+                            string cancelReason = PastMonthCancelReason.AskReason(param);
+                            if (cancelReason != null)
+                            {
+                                sdo.CancelReason = cancelReason;
+                                apiResults = new Inventec.Common.Adapter.BackendAdapter(param)
+                                    .Post<List<V_HIS_EXP_MEST>>("api/HisExpMest/AggrExamUnapproveList",
+                                                                 ApiConsumer.ApiConsumers.MosConsumer,
+                                                                 sdo,
+                                                                 param);
+                            }
+                        }
 
                         if (apiResults != null && apiResults.Count > 0)
                         {
