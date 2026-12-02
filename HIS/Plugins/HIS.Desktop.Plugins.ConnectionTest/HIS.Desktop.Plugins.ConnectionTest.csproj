@@ -318,6 +318,7 @@
     <Compile Include="ADO\SignConfigADO.cs" />
     <Compile Include="ADO\SampleServiceApproveADO.cs" />
     <Compile Include="ADO\TestLisResultADO.cs" />
+    <Compile Include="ADO\TubeApiADO.cs" />
     <Compile Include="ComboADO.cs" />
     <Compile Include="CG300\Cg300ConnectionChecker.cs" />
     <Compile Include="CG300\EnumCg300ScanCodeType.cs" />
@@ -406,6 +407,10 @@
     <Compile Include="UC_ConnectionTest___CG300.cs">
       <SubType>UserControl</SubType>
     </Compile>
+    <Compile Include="UC_ConnectionTest___TubeBarcode.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="TubeSampleTypeOrderProcessor.cs" />
     <Compile Include="Validation\ConditionValidationRule.cs" />
     <Compile Include="Validation\ValidateSampleTime.cs" />
     <Compile Include="Validation\ReasonRejectValidationRule.cs" />

@@ -1177,6 +1177,9 @@ namespace HIS.Desktop.Plugins.SampleCollectionRoom
         {
             try
             {
+                // Mã ống theo loại mẫu: mẫu đã có mã ống thì mở form Thông tin lấy mẫu để in theo ống
+                if (this.TryPrintBarcodeByTubes())
+                    return;
                 if (LisConfigCFG.PRINT_BARCODE_BY_BARTENDER == "1")
                 {
                     this.PrintBarcodeByBartender();
@@ -1281,6 +1284,12 @@ namespace HIS.Desktop.Plugins.SampleCollectionRoom
 
                         FillDataToGridControl();
                         gridViewSample.RefreshData();
+                        // Mã ống theo loại mẫu: form đã cấp mã ống (và in theo ống) thì không in thêm tem chung
+                        if (this.IsSampleHasTubesAfterSampleInfo(rowSample))
+                        {
+                            WaitingManager.Hide();
+                            return;
+                        }
                     }
                     else
                     {
@@ -1462,6 +1471,12 @@ namespace HIS.Desktop.Plugins.SampleCollectionRoom
                         WaitingManager.Show();
                         FillDataToGridControl();
                         gridViewSample.RefreshData();
+                        // Mã ống theo loại mẫu: form đã cấp mã ống (và in theo ống) thì không in thêm tem chung
+                        if (this.IsSampleHasTubesAfterSampleInfo(rowSample))
+                        {
+                            WaitingManager.Hide();
+                            return;
+                        }
                     }
                     else
                     {

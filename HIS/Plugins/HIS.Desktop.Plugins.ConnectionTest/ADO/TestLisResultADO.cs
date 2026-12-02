@@ -73,6 +73,12 @@ namespace HIS.Desktop.Plugins.ConnectionTest.ADO
         public string RESULT_DESCRIPTION { get; set; }
 
         /// <summary>
+        /// Cột "Loại mẫu" ở dòng dịch vụ (mã ống theo loại mẫu): tên loại mẫu LIS của dịch vụ theo Danh mục DVKT.
+        /// Chỉ điền khi LIS.LIS_SAMPLE.TAKE_SAMPLE.IS_TUBE_BARCODE_BY_SAMPLE_TYPE = 1.
+        /// </summary>
+        public string TUBE_SAMPLE_TYPE_NAME { get; set; }
+
+        /// <summary>
         /// KQ từ máy - kết quả từ máy xét nghiệm.
         /// Chỉ điền khi config HIS.Desktop.Plugins.ConnectionTest.IsResultLisMachine = 1:
         /// lấy VALUE của chỉ số máy (V_LIS_MACHINE_INDEX_RESULT) map sang chỉ số xét nghiệm

@@ -29,9 +29,12 @@ namespace LIS.Desktop.Plugins.SampleInfo.Config
     {
         private const string CONFIG_KEY__IS_AUTO_CREATE_BARCODE = "LIS.LIS_SAMPLE.IS_AUTO_CREATE_BARCODE";
         private const string CONFIG_KEY__PRINT_BARCODE_BY_BARTENDER = "LIS.LIS_SAMPLE.PRINT_BARCODE.BY_BARTENDER";
+        // Lấy mẫu và in barcode theo từng loại mẫu (mã ống). 1 = bật; khác 1 hoặc không có = tắt (như cũ)
+        private const string CONFIG_KEY__IS_TUBE_BARCODE_BY_SAMPLE_TYPE = "LIS.LIS_SAMPLE.TAKE_SAMPLE.IS_TUBE_BARCODE_BY_SAMPLE_TYPE";
 
         internal static string IS_AUTO_CREATE_BARCODE;
         internal static string PRINT_BARCODE_BY_BARTENDER;
+        internal static string IS_TUBE_BARCODE_BY_SAMPLE_TYPE;
 
         internal static void LoadConfig()
         {
@@ -39,6 +42,7 @@ namespace LIS.Desktop.Plugins.SampleInfo.Config
             {
                 IS_AUTO_CREATE_BARCODE = GetValue(CONFIG_KEY__IS_AUTO_CREATE_BARCODE);
                 PRINT_BARCODE_BY_BARTENDER = GetValue(CONFIG_KEY__PRINT_BARCODE_BY_BARTENDER);
+                IS_TUBE_BARCODE_BY_SAMPLE_TYPE = GetValue(CONFIG_KEY__IS_TUBE_BARCODE_BY_SAMPLE_TYPE);
             }
             catch (Exception ex)
             {

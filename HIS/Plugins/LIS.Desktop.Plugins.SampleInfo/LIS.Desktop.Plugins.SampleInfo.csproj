@@ -158,6 +158,8 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="ADO\TubeApiADO.cs" />
+    <Compile Include="ADO\TubeRowADO.cs" />
     <Compile Include="ComparerObject.cs" />
     <Compile Include="Config\LisConfigCFG.cs" />
     <Compile Include="SampleInfoProcessor.cs" />
@@ -167,10 +169,14 @@
     <Compile Include="frmSampleInfo.Designer.cs">
       <DependentUpon>frmSampleInfo.cs</DependentUpon>
     </Compile>
+    <Compile Include="frmSampleInfo___TubeBarcode.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="SampleInfo\ISampleInfo.cs" />
     <Compile Include="SampleInfo\SampleInfoBehavior.cs" />
     <Compile Include="SampleInfo\SampleInfoFactory.cs" />
+    <Compile Include="TubeGroupingProcessor.cs" />
     <Compile Include="Validation\BarcodeValidationRule.cs" />
     <Compile Include="Validation\SampleSenderValidationRule.cs" />
     <Compile Include="Validation\SampleTypeValidationRule.cs" />

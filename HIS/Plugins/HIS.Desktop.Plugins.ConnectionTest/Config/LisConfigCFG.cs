@@ -48,6 +48,10 @@ namespace HIS.Desktop.Plugins.ConnectionTest.Config
         private const string CONFIG_KEY__IS_REQUIRED_APPROVE_SAMPLE = "LIS.LIS_SAMPLE.IS_REQUIRED_APPROVE_SAMPLE";
         //dangth
         private const string CONFIG_KEY__ALLOW_AUTO_SAMPLE_AFTER_PRINT_BARCODE = "LIS.LIS_SAMPLE.ALLOW_AUTO_SAMPLE_AFTER_PRINT_BARCODE";
+        // Lấy mẫu và in barcode theo từng loại mẫu (mã ống). 1 = bật; khác 1 hoặc không có = tắt (như cũ)
+        private const string CONFIG_KEY__IS_TUBE_BARCODE_BY_SAMPLE_TYPE = "LIS.LIS_SAMPLE.TAKE_SAMPLE.IS_TUBE_BARCODE_BY_SAMPLE_TYPE";
+
+        internal static bool IsTubeBarcodeBySampleType;
 
         internal static string ALLOW_AUTO_SAMPLE_AFTER_PRINT_BARCODE;
         internal static bool ALLOW_TO_EDIT_APPROVE_RESULT_TIME;
@@ -84,6 +88,7 @@ namespace HIS.Desktop.Plugins.ConnectionTest.Config
                 ALLOW_TO_EDIT_APPROVE_TIME = GetValue(CONFIG_KEY__ALLOW_TO_EDIT_APPROVE_TIME);
                 WARNING_APPROVE_TIME = Inventec.Common.TypeConvert.Parse.ToInt64(GetValue(CONFIG_KEY__WARNING_APPROVE_TIME) ?? "0");
                 IS_REQUIRED_APPROVE_SAMPLE = GetValue(CONFIG_KEY__IS_REQUIRED_APPROVE_SAMPLE) == "1";
+                IsTubeBarcodeBySampleType = GetValue(CONFIG_KEY__IS_TUBE_BARCODE_BY_SAMPLE_TYPE) == "1";
             }
             catch (Exception ex)
             {

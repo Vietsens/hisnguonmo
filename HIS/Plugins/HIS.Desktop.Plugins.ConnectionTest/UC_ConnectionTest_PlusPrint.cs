@@ -59,6 +59,9 @@ namespace HIS.Desktop.Plugins.ConnectionTest
         {
             try
             {
+                // Mã ống theo loại mẫu: mẫu đã có mã ống thì mở form Thông tin lấy mẫu để in theo ống
+                if (this.TryPrintBarcodeByTubes())
+                    return;
                 if (LisConfigCFG.PRINT_BARCODE_BY_BARTENDER == "1")
                 {
                     this.PrintBarcodeByBartender();
@@ -150,6 +153,8 @@ namespace HIS.Desktop.Plugins.ConnectionTest
                         Inventec.Common.Mapper.DataObjectMapper.Map<V_LIS_SAMPLE>(ado, item);
                         lst.Add(ado);
                     }
+                    // Mã ống theo loại mẫu: mẫu đã có ống in mỗi ống 1 tem (cấu hình tắt: giữ nguyên danh sách)
+                    lst = this.ExpandTubesForAggregatePrint(lst);
                     MPS.Processor.Mps000496.PDO.Mps000496PDO mps = new MPS.Processor.Mps000496.PDO.Mps000496PDO(lst);
                     WaitingManager.Hide();
 
@@ -309,6 +314,12 @@ namespace HIS.Desktop.Plugins.ConnectionTest
                         WaitingManager.Show();
                         FillDataToGridControl();
                         gridViewSample.RefreshData();
+                        // Mã ống theo loại mẫu: form đã cấp mã ống (và in theo ống) thì không in thêm tem chung
+                        if (this.IsSampleHasTubesAfterSampleInfo(rowSample))
+                        {
+                            WaitingManager.Hide();
+                            return;
+                        }
                     }
                     else
                     {
@@ -482,6 +493,12 @@ namespace HIS.Desktop.Plugins.ConnectionTest
                         WaitingManager.Show();
                         FillDataToGridControl();
                         gridViewSample.RefreshData();
+                        // Mã ống theo loại mẫu: form đã cấp mã ống (và in theo ống) thì không in thêm tem chung
+                        if (this.IsSampleHasTubesAfterSampleInfo(rowSample))
+                        {
+                            WaitingManager.Hide();
+                            return;
+                        }
                     }
                     else
                     {

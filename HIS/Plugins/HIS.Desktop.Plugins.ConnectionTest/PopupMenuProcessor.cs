@@ -47,8 +47,12 @@ namespace HIS.Desktop.Plugins.ConnectionTest
             CapNhatBarcode,
             InGopBarcode,
             AttachTestFile,
-            EditSampleInfo
+            EditSampleInfo,
+            InLaiTemTheoOng
         }
+
+        /// <summary>Mã ống theo loại mẫu: hiện mục "In lại tem theo ống" (cấu hình bật và mẫu đã có mã ống)</summary>
+        internal bool ShowReprintTubes { get; set; }
 
         internal PopupMenuProcessor(V_LIS_SAMPLE sample, BarManager barmanager, MouseRightClick mouseRightClick, bool IsMultilCheck)
         {
@@ -127,6 +131,14 @@ namespace HIS.Desktop.Plugins.ConnectionTest
                     btnEditSampleInfo.Tag = ItemType.EditSampleInfo;
                     btnEditSampleInfo.ItemClick += new ItemClickEventHandler(this._MouseRightClick);
                     this._PopupMenu.AddItems(new BarItem[] { btnEditSampleInfo });
+                }
+
+                if (this.ShowReprintTubes)
+                {
+                    BarButtonItem btnInLaiTemTheoOng = new BarButtonItem(this._BarManager, "In lại tem theo ống", 1);
+                    btnInLaiTemTheoOng.Tag = ItemType.InLaiTemTheoOng;
+                    btnInLaiTemTheoOng.ItemClick += new ItemClickEventHandler(this._MouseRightClick);
+                    this._PopupMenu.AddItems(new BarItem[] { btnInLaiTemTheoOng });
                 }
 
                 this._PopupMenu.ShowPopup(Cursor.Position);

@@ -47,6 +47,10 @@ namespace HIS.Desktop.Plugins.SampleCollectionRoom.Config
 
         internal static bool IsAutoSampleAfterEnterBarcode;
 
+        // Lấy mẫu và in barcode theo từng loại mẫu (mã ống). 1 = bật; khác 1 hoặc không có = tắt (như cũ)
+        private const string CONFIG_KEY__IS_TUBE_BARCODE_BY_SAMPLE_TYPE = "LIS.LIS_SAMPLE.TAKE_SAMPLE.IS_TUBE_BARCODE_BY_SAMPLE_TYPE";
+        internal static bool IsTubeBarcodeBySampleType;
+
         internal static void LoadConfig()
         {
             try
@@ -62,6 +66,7 @@ namespace HIS.Desktop.Plugins.SampleCollectionRoom.Config
                 if (DEFAULT_FOCUS_FIELD == null)
                     DEFAULT_FOCUS_FIELD = GetValueFromApi(CONFIG_KEY__DEFAULT_FOCUS_FIELD);
                 IsAutoSampleAfterEnterBarcode = GetValue(CONFIG_KEY__AUTO_SAMPLE_AFTER_ENTER_BARCODE) == "1";
+                IsTubeBarcodeBySampleType = GetValue(CONFIG_KEY__IS_TUBE_BARCODE_BY_SAMPLE_TYPE) == "1";
 
             }
             catch (Exception ex)

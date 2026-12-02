@@ -286,6 +286,8 @@ namespace HIS.Desktop.Plugins.ConnectionTest
                 this.colMachineResult.Visible = HisConfigCFG.IsResultLisMachine;
                 // Nút Duyệt KQ / Hủy duyệt KQ + cột Người duyệt KQ, TG duyệt (sau restore layout)
                 InitApproveResultControls();
+                // Mã ống theo loại mẫu: cột "Loại mẫu" ở cây bên phải (sau restore layout; cấu hình tắt thì không thêm)
+                InitTubeSampleTypeColumn();
                 GetNewestBarcode();
                 FillDataToGridControl();
                 LoadCboMachine();
@@ -3234,6 +3236,8 @@ namespace HIS.Desktop.Plugins.ConnectionTest
                 {
                     lstLisResultADOs = lstLisResultADOs.OrderBy(o => o.SERVICE_NUM_ORDER)
                     .ThenByDescending(p => p.NUM_ORDER).ToList();
+                    // Mã ống theo loại mẫu: xếp dịch vụ theo loại mẫu (cấu hình tắt: giữ nguyên thứ tự)
+                    lstLisResultADOs = this.ApplyTubeSampleTypeOrder(lstLisResultADOs);
                 }
                 this.ProcessAutoSelectMachine(lstLisResultADOs);
                 int stt = 1;
@@ -3402,6 +3406,8 @@ namespace HIS.Desktop.Plugins.ConnectionTest
                         if (!barcodes.Contains(lisResult.BARCODE)) barcodes.Add(lisResult.BARCODE);
                     }
                 }
+                // Mã ống theo loại mẫu: máy trả KQ theo mã ống (cấu hình tắt: không đổi danh sách)
+                this.AddTubeBarcodesForMachineResult(barcodes);
                 if (barcodes.Count == 0 && String.IsNullOrEmpty(serviceReqCode)) return result;
 
                 List<V_LIS_MACHINE_RESULT> machineResults = new List<V_LIS_MACHINE_RESULT>();
@@ -6970,6 +6976,7 @@ namespace HIS.Desktop.Plugins.ConnectionTest
                         //if (listCheck != null && listCheck.Count > 0)
                         {
                             this.popupMenuProcessor = new PopupMenuProcessor(row, this.barManager1, MouseRightItemClick, listCheck != null && listCheck.Count > 0);
+                            this.popupMenuProcessor.ShowReprintTubes = this.IsTubeReprintAvailable(row);
                             this.popupMenuProcessor.InitMenu();
                         }
                     }
@@ -7014,6 +7021,9 @@ namespace HIS.Desktop.Plugins.ConnectionTest
                             break;
                         case PopupMenuProcessor.ItemType.EditSampleInfo:
                             this.EditSampleInfo(row);
+                            break;
+                        case PopupMenuProcessor.ItemType.InLaiTemTheoOng:
+                            this.ReprintTubes(row);
                             break;
                         default:
                             break;
