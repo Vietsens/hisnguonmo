@@ -106,6 +106,9 @@ namespace HIS.Desktop.Plugins.AssignService.AssignService
             this.gridViewTests.OptionsCustomization.AllowGroup = false;
 
             RepositoryItemCheckEdit chkSelect = new RepositoryItemCheckEdit();
+            //O "Chon": ghi gia tri ngay khi tick de ap dung quy tac bo tick o cac tui truoc
+            RepositoryItemCheckEdit chkChecked = new RepositoryItemCheckEdit();
+            chkChecked.EditValueChanged += (s, e) => this.gridViewTests.PostEditor();
             RepositoryItemLookUpEdit cboPatientType = new RepositoryItemLookUpEdit();
             cboPatientType.DataSource = this.patientTypes;
             cboPatientType.DisplayMember = "PATIENT_TYPE_NAME";
@@ -113,10 +116,11 @@ namespace HIS.Desktop.Plugins.AssignService.AssignService
             cboPatientType.NullText = "";
             cboPatientType.ShowHeader = false;
             cboPatientType.Columns.Add(new LookUpColumnInfo("PATIENT_TYPE_NAME", "Đối tượng"));
-            this.gridControlTests.RepositoryItems.AddRange(new RepositoryItem[] { chkSelect, cboPatientType });
+            this.gridControlTests.RepositoryItems.AddRange(new RepositoryItem[] { chkSelect, chkChecked, cboPatientType });
 
             GridColumn colChecked = this.AddColumn("IsChecked", "Chọn", 50, true);
-            colChecked.ColumnEdit = chkSelect;
+            colChecked.ColumnEdit = chkChecked;
+            this.gridViewTests.CellValueChanged += gridViewTests_CellValueChanged;
             this.AddColumn("ServiceCode", "Mã xét nghiệm", 110, false);
             this.AddColumn("ServiceName", "Tên xét nghiệm", 380, false);
             GridColumn colPatientType = this.AddColumn("PatientTypeId", "Đối tượng thanh toán", 170, true);
@@ -133,19 +137,26 @@ namespace HIS.Desktop.Plugins.AssignService.AssignService
             SimpleButton btnCancel = this.AddButton(pnlButtons, "Hủy (Esc)", 90);
             SimpleButton btnOk = this.AddButton(pnlButtons, "Đồng ý (Ctrl S)", 120);
             SimpleButton btnDefault = this.AddButton(pnlButtons, "Khôi phục mặc định", 140);
-            SimpleButton btnApplyAll = this.AddButton(pnlButtons, "Áp dụng cho tất cả túi", 160);
             btnCancel.Click += (s, e) => { this.DialogResult = DialogResult.Cancel; this.Close(); };
             btnOk.Click += btnOk_Click;
             btnDefault.Click += btnDefault_Click;
-            btnApplyAll.Click += btnApplyAll_Click;
             this.KeyDown += (s, e) =>
             {
                 if (e.KeyCode == Keys.Escape) { this.DialogResult = DialogResult.Cancel; this.Close(); }
                 else if (e.Control && e.KeyCode == Keys.S) { btnOk_Click(btnOk, EventArgs.Empty); }
             };
 
+            //Ghi chu quy tac chon xet nghiem giua cac tui
+            LabelControl lblRule = new LabelControl();
+            lblRule.AutoSizeMode = LabelAutoSizeMode.None;
+            lblRule.Dock = DockStyle.Top;
+            lblRule.Height = 24;
+            lblRule.Padding = new Padding(6, 4, 6, 4);
+            lblRule.Text = "Túi 1 tick sẵn xét nghiệm đi kèm, các túi sau để trống. Chọn xét nghiệm ở túi sau thì xét nghiệm đó tự bỏ chọn ở các túi trước.";
+
             this.Controls.Add(this.gridControlTests);
             this.Controls.Add(this.lstBags);
+            this.Controls.Add(lblRule);
             this.Controls.Add(pnlButtons);
 
             if (this.bags.Count > 0)
@@ -209,22 +220,26 @@ namespace HIS.Desktop.Plugins.AssignService.AssignService
             }
         }
 
-        private void btnApplyAll_Click(object sender, EventArgs e)
+        /// <summary>
+        /// Quy tac 1 chieu: tick xet nghiem o tui sau thi bo tick xet nghiem do o cac tui truoc
+        /// (tranh Labconn nhan trung xet nghiem giua cac tui). Tick o tui truoc khong anh huong tui sau.
+        /// </summary>
+        private void gridViewTests_CellValueChanged(object sender, DevExpress.XtraGrid.Views.Base.CellValueChangedEventArgs e)
         {
             try
             {
-                this.CommitGrid();
-                if (this.currentBagIndex < 0)
+                if (e.Column == null || e.Column.FieldName != "IsChecked" || this.currentBagIndex <= 0)
                     return;
-                BloodBagADO source = this.bags[this.currentBagIndex];
-                for (int i = 0; i < this.bags.Count; i++)
+                BloodBagTestADO test = this.gridViewTests.GetRow(e.RowHandle) as BloodBagTestADO;
+                if (test == null || !test.IsChecked)
+                    return;
+                for (int i = 0; i < this.currentBagIndex; i++)
                 {
-                    if (i != this.currentBagIndex)
+                    foreach (BloodBagTestADO before in this.bags[i].Tests.Where(o => o.ServiceId == test.ServiceId && o.IsChecked))
                     {
-                        this.bags[i] = source.Clone();
+                        before.IsChecked = false;
                     }
                 }
-                XtraMessageBox.Show(string.Format("Đã áp dụng xét nghiệm của túi {0} cho tất cả {1} túi.", this.currentBagIndex + 1, this.bags.Count), "Thông báo");
             }
             catch (Exception ex)
             {
@@ -239,7 +254,19 @@ namespace HIS.Desktop.Plugins.AssignService.AssignService
                 this.CommitGrid();
                 if (this.currentBagIndex < 0 || this.makeDefaultTests == null)
                     return;
-                this.bags[this.currentBagIndex] = new BloodBagADO() { Tests = this.makeDefaultTests() };
+                List<BloodBagTestADO> tests = this.makeDefaultTests() ?? new List<BloodBagTestADO>();
+                if (this.currentBagIndex > 0)
+                {
+                    //Tui sau mac dinh khong tick xet nghiem nao
+                    tests.ForEach(o => o.IsChecked = false);
+                }
+                else
+                {
+                    //Tui 1: bo dich vu di kem, tru xet nghiem dang duoc chon o cac tui sau
+                    HashSet<long> laterIds = new HashSet<long>(this.bags.Skip(1).SelectMany(o => o.Tests).Where(o => o.IsChecked).Select(o => o.ServiceId));
+                    tests.Where(o => laterIds.Contains(o.ServiceId)).ToList().ForEach(o => o.IsChecked = false);
+                }
+                this.bags[this.currentBagIndex] = new BloodBagADO() { Tests = tests };
                 this.BindBag(this.currentBagIndex);
             }
             catch (Exception ex)

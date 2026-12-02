@@ -212,7 +212,13 @@ namespace HIS.Desktop.Plugins.AssignService.AssignService
             }
             while (state.Bags.Count < bagCount)
             {
-                state.Bags.Add(new BloodBagADO() { Tests = this.BuildDefaultBloodBagTests(row) });
+                List<BloodBagTestADO> tests = this.BuildDefaultBloodBagTests(row);
+                if (state.Bags.Count > 0)
+                {
+                    //Chi tui 1 tick san dich vu di kem; cac tui sau de trong de Labconn khong nhan trung xet nghiem
+                    tests.ForEach(o => o.IsChecked = false);
+                }
+                state.Bags.Add(new BloodBagADO() { Tests = tests });
             }
             while (state.Bags.Count > bagCount)
             {
