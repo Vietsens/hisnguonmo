@@ -48,6 +48,7 @@ namespace HIS.Desktop.Plugins.ServiceExecute.Config
 
         internal const string CONFIG_KEY__StartTimeOption = "HIS.Desktop.Plugins.ServiceExecute.StartTimeOption";
         internal const string CONFIG_KEY__IsLockSubclinicalStartTime = "HIS.Desktop.Plugins.IsLockSubclinicalStartTime";
+        internal const string CONFIG_KEY__IsResultLayoutV2 = "HIS.Desktop.Plugins.ServiceExecute.IsResultLayoutV2";
         internal const string CONFIG_KEY__StartTimeMustBeGreaterThanInstructionTime = "HIS.Desktop.Plugins.StartTimeMustBeGreaterThanInstructionTime";
         internal const string CONFIG_KEY__ResultTimeMustBeGreaterThanEndTime = "HIS.Desktop.Plugins.ResultTimeMustBeGreaterThanEndTime";
         internal const string CONFIG_KEY__ALLOW_FINISH_WHEN_ACCOUNT_IS_DOCTOR = "MOS.HIS_SERVICE_REQ.ALLOW_FINISH_WHEN_ACCOUNT_IS_DOCTOR";
@@ -199,6 +200,17 @@ namespace HIS.Desktop.Plugins.ServiceExecute.Config
             get
             {
                 return HIS.Desktop.LocalStorage.HisConfig.HisConfigs.Get<string>(CONFIG_KEY__IsLockSubclinicalStartTime) == "1";
+            }
+        }
+
+        /// <summary>
+        /// 1: result screen uses layout V2 (embedded XML Resources/ResultLayoutV2). Other: keep old layout.
+        /// </summary>
+        internal static bool IsResultLayoutV2
+        {
+            get
+            {
+                return HIS.Desktop.LocalStorage.HisConfig.HisConfigs.Get<string>(CONFIG_KEY__IsResultLayoutV2) == "1";
             }
         }
 

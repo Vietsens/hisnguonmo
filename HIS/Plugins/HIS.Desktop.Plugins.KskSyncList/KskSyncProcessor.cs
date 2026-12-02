@@ -24,6 +24,7 @@ using His.Ksk.QD2062.Transport.Model;
 using Inventec.Common.Adapter;
 using Inventec.Core;
 using Inventec.Common.Logging;
+using Inventec.Common.IntegrationError;
 
 namespace HIS.Desktop.Plugins.KskSyncList
 {
@@ -35,7 +36,7 @@ namespace HIS.Desktop.Plugins.KskSyncList
     /// SHA256RSA -> xac thuc OAuth2 -> POST /api/platform/data-sync/push;
     /// (3) map ket qua tung ho so -> KskSyncResultADO de UC luu qua api/HisKskSync/SaveSyncResult.
     /// </summary>
-    internal class KskSyncProcessor
+    internal partial class KskSyncProcessor
     {
         private readonly string connectionInfo;        // cong BYT (MOS.HIS_KSK_SYNC.CONNECTION_INFO)
         private readonly string hsskConnectionInfo;     // cong HSSK (MOS.HIS_KSK_SYNC.HSSK_HN_2062_CONNECTION_INFO)
@@ -54,6 +55,13 @@ namespace HIS.Desktop.Plugins.KskSyncList
         /// </summary>
         private readonly Dictionary<long, KskSytHcmSource> sytSourceBySr
             = new Dictionary<long, KskSytHcmSource>();
+
+        /// <summary>vCong61141: source of form M2 (under-18 records that have a Mau 02 record), key = KSK order id.</summary>
+        private readonly Dictionary<long, KskSytHcmM2Source> sytM2SourceBySr
+            = new Dictionary<long, KskSytHcmM2Source>();
+
+        /// <summary>vCong61141: KSK orders that are under-18 records (to explain why nothing is pushed).</summary>
+        private readonly HashSet<long> sytUnder18Srs = new HashSet<long>();
         private readonly bool sign;
         private readonly SettingSignADO signSetting;
 
@@ -221,6 +229,29 @@ namespace HIS.Desktop.Plugins.KskSyncList
                             string xml = KskEnvelopeBuilder.Build(groupInputs, exportMacskcb, exportAsJson);
                             if (string.IsNullOrEmpty(xml)) { failed += idxs.Count; continue; }
 
+                            // Cau hinh USB token: ky CKS_NGUOI_KET_LUAN bang USB dang cam cho moi nhom (khong doi chieu
+                            // nguoi dang nhap); ky loi -> nhom do KHONG xuat file, bao ly do.
+                            if (signer.IsUsbToken)
+                            {
+                                string usbSigned = signer.SignXmlByConcluderUsb(xml, concLogin);
+                                if (usbSigned == null)
+                                {
+                                    failed += idxs.Count;
+                                    string reason = signer.GetConcluderFailReason(concLogin) ?? KskSyncSigner.CONCLUDER_FAIL_DEFAULT_REASON;
+                                    error = string.IsNullOrEmpty(error) ? reason : (error + Environment.NewLine + reason);
+                                    continue;
+                                }
+                                xml = signer.SignCksBenhVien(usbSigned);
+                                if (string.IsNullOrEmpty(xml)) { failed += idxs.Count; continue; }
+                                string usbBaseName = MakeGroupFileName(concLogin, idxs.Count);
+                                string usbName = usbBaseName; int u = 1;
+                                while (used.Contains(usbName)) { usbName = usbBaseName + "_" + (++u); }
+                                used.Add(usbName);
+                                System.IO.File.WriteAllText(System.IO.Path.Combine(dirPath, usbName + ".xml"), xml, new System.Text.UTF8Encoding(false));
+                                ok += idxs.Count;
+                                continue;
+                            }
+
                             // Ky CKS_NGUOI_KET_LUAN (chung thu nguoi ket luan cua nhom) -> roi ky CKS_BENH_VIEN.
                             EMR.EFMODEL.DataModels.EMR_SIGNER concEmr;
                             bool hasConcCert = concSigners.TryGetValue(concLogin, out concEmr);
@@ -371,6 +402,17 @@ namespace HIS.Desktop.Plugins.KskSyncList
                 if (this.PushKdlsk && !string.IsNullOrWhiteSpace(this.KdlskConnectionInfo))
                     kdlskPusher = new KskKdlskPusher(KskKdlskConfigParser.Parse(this.KdlskConnectionInfo));
 
+                // Cổng CSDL KSK Sở Y tế Cần Thơ (FaCare) — chạy SAU mọi cổng khác của hồ sơ (cần biết hồ sơ đã lên
+                // cổng Bộ chưa). Bản tin dùng mã CSKCB của bản tin Bộ Y tế (như Xuất XML).
+                KskFacarePusher facarePusher = null;
+                string facareMacskcb = null;
+                if (this.PushFacare && !string.IsNullOrWhiteSpace(this.FacareConnectionInfo))
+                {
+                    facarePusher = new KskFacarePusher(KskFacareConfigParser.Parse(this.FacareConnectionInfo));
+                    Qd1551Config facareCfg = BuildConfig();
+                    facareMacskcb = (facareCfg != null) ? (facareCfg.SenderId ?? "") : "";
+                }
+
                 // Các cổng do THƯ VIỆN đẩy (BYT/HSSK/HOC). Không có cổng nào -> KHÔNG gọi PushListMulti
                 // (gọi rỗng sẽ trả về "thành công" giả vì không cổng nào đánh dấu thất bại).
                 bool pushViaLibrary = this.pushByt || hsskConfig != null || hocConfig != null;
@@ -382,6 +424,7 @@ namespace HIS.Desktop.Plugins.KskSyncList
                 // Ghi log giá trị cấu hình TỪNG CỔNG vừa lấy được (mật khẩu / khóa bí mật đã mask).
                 LogGatewayConfigs(bytConfig, hsskConfig, hocConfig, hccConfig, vlgConfig);
                 LogKdlskConfig(this.KdlskConnectionInfo, this.PushKdlsk, (kdlskPusher != null) ? kdlskPusher.Config : null);
+                LogFacareConfig(this.FacareConnectionInfo, this.PushFacare, (facarePusher != null) ? facarePusher.Config : null);
 
                 // Cổng ĐÃ CHỌN + CÓ chuỗi cấu hình nhưng PARSE LỖI (sai định dạng) -> KHÔNG bỏ qua âm thầm:
                 // ghi nhận để đánh dấu hồ sơ thất bại kèm lý do (nếu không, hồ sơ vẫn "thành công" nhờ cổng khác).
@@ -428,6 +471,8 @@ namespace HIS.Desktop.Plugins.KskSyncList
                 if (vlgConfig != null) gateways.Add("VLG(data-sync/push)");
                 if (kdlskPusher != null)
                     gateways.Add("KDLSK" + ((kdlskPusher.Config != null && kdlskPusher.Config.IsJson()) ? "(json)" : "(xml)"));
+                if (facarePusher != null)
+                    gateways.Add("FACARE" + (this.FacareResendUnknown ? "(gui lai ho so CHUA_RO)" : ""));
                 Inventec.Common.Logging.LogSystem.Info(string.Format(
                     "Dong bo KSK: {0} ho so -> cong: {1}; ky so: {2}{3}",
                     rowList.Count,
@@ -435,7 +480,8 @@ namespace HIS.Desktop.Plugins.KskSyncList
                     doSign ? "co" : "khong",
                     (configError != null) ? ("; LOI CAU HINH: " + configError) : ""));
                 // Có cổng nào NGOÀI VLG được đẩy trong lô không (quyết định lỗi cấu hình VLG có chặn cả hồ sơ không).
-                bool otherGatewaySelected = pushViaLibrary || hccPusher != null || this.PushSytHcm || kdlskPusher != null;
+                bool otherGatewaySelected = pushViaLibrary || hccPusher != null || this.PushSytHcm || kdlskPusher != null
+                    || facarePusher != null;
                 bool dupBytVlg = vlgConfig != null && (this.pushByt || hocConfig != null);
                 if (dupBytVlg)
                     Inventec.Common.Logging.LogSystem.Warn("Dong bo KSK: cong VLG (API V1.5) DA TU chuyen tiep ban tin sang"
@@ -469,7 +515,28 @@ namespace HIS.Desktop.Plugins.KskSyncList
                             Func<string, string> dataSigner = null;
                             string concluderLogin = null;       // người kết luận cần ký thẻ (null = không ký thẻ này)
                             bool concluderSignFailed = false;   // ký thẻ người kết luận lỗi khi dựng bản tin hồ sơ này
-                            if (signer != null)
+                            if (signer != null && signer.IsUsbToken)
+                            {
+                                // Cấu hình USB token: ký CKS_NGUOI_KET_LUAN bằng USB đang cắm TRƯỚC, rồi CKS_BENH_VIEN.
+                                // Ký mọi hồ sơ bằng USB đang chọn (không đối chiếu người đăng nhập); ký lỗi -> null: không đẩy, báo lý do.
+                                string clUsb = SafeString(GetProp(rowList[i], "CONCLUDER_LOGINNAME"));
+                                concluderLogin = clUsb;
+                                Inventec.Common.Logging.LogSystem.Info(string.Format(
+                                    "CKS_NGUOI_KET_LUAN: ho so {0} (treatment_code={1}): CONCLUDER_LOGINNAME={2}; ky bang USB token",
+                                    i + 1, SafeString(GetProp(rowList[i], "TDL_TREATMENT_CODE")),
+                                    string.IsNullOrEmpty(clUsb) ? "(trong)" : clUsb));
+                                dataSigner = xml =>
+                                {
+                                    string concluderSigned = signer.SignXmlByConcluderUsb(xml, clUsb);
+                                    if (concluderSigned == null)
+                                    {
+                                        concluderSignFailed = true;
+                                        return null;
+                                    }
+                                    return signer.SignCksBenhVien(concluderSigned);
+                                };
+                            }
+                            else if (signer != null)
                             {
                                 EMR.EFMODEL.DataModels.EMR_SIGNER concEmr = null;
                                 string cl = SafeString(GetProp(rowList[i], "CONCLUDER_LOGINNAME"));
@@ -614,8 +681,19 @@ namespace HIS.Desktop.Plugins.KskSyncList
                             KskKdlskPushResult kdlskResult = (kdlskPusher != null)
                                 ? PushKdlskOneRow(kdlskPusher, inp, dataSigner) : null;
 
+                            // Cổng FaCare — SAU CÙNG: hồ sơ lên cổng Bộ trong lượt này (BYT/HOC qua thư viện, hoặc
+                            // Kho dữ liệu sức khỏe toàn dân) thì báo FaCare đã liên thông. Tự bọc try/catch.
+                            KskFacarePushResult facareResult = null;
+                            if (facarePusher != null)
+                            {
+                                bool linkedThisRun = (r0 != null && r0.Success && (this.pushByt || hocConfig != null))
+                                    || (kdlskResult != null && kdlskResult.Success);
+                                facareResult = PushFacareOneRow(facarePusher, rowList[i], inp, dataSigner,
+                                    linkedThisRun, facareMacskcb, syncTime);
+                            }
+
                             ado = BuildResultAdo(rowList[i], r0, hccResult, vlgResult, syncTime,
-                                libSingleLabel, configError, sytResult, kdlskResult);
+                                libSingleLabel, configError, sytResult, kdlskResult, facareResult);
                             if (dupBytVlg && ado.SYNC_RESULT_TYPE == RESULT_SUCCESS)
                                 ado.SuccessNote = (string.IsNullOrEmpty(ado.SuccessNote) ? "" : (ado.SuccessNote + "; "))
                                     + "Lưu ý: đang tích cả cổng BYT/HOC và Vĩnh Long — Kho Vĩnh Long đã tự chuyển tiếp sang Bộ Y tế,"
@@ -628,7 +706,7 @@ namespace HIS.Desktop.Plugins.KskSyncList
                     catch (Exception exRow)
                     {
                         Inventec.Common.Logging.LogSystem.Error(exRow);
-                        ado = BuildFailedResult(rowList[i], syncTime, exRow.Message);
+                        ado = BuildFailedResult(rowList[i], syncTime, IntegrationErrorMessage.TagException(exRow, KSK_PARTNER_BYT));
                         MarkVlgNotSent(ado, rowList[i]);
                     }
 
@@ -642,7 +720,7 @@ namespace HIS.Desktop.Plugins.KskSyncList
                 // Lỗi chung: hồ sơ nào chưa có kết quả -> đánh dấu thất bại để vẫn lưu đủ trạng thái.
                 for (int i = results.Count; i < rowList.Count; i++)
                 {
-                    var ado = BuildFailedResult(rowList[i], syncTime, ex.Message);
+                    var ado = BuildFailedResult(rowList[i], syncTime, IntegrationErrorMessage.TagException(ex, KSK_PARTNER_BYT));
                     MarkVlgNotSent(ado, rowList[i]);
                     results.Add(ado);
                     saveList.Add(BuildSyncEntity(rowList[i], ado));
@@ -738,6 +816,15 @@ namespace HIS.Desktop.Plugins.KskSyncList
 
                 long sr = ToLong(GetProp(row, "SERVICE_REQ_ID"));
                 KskSytHcmSource src = ValOrNull(sytSourceBySr, sr);
+                // vCong61141: under-18 record with Mau 02 data -> form M2.
+                if (src == null && sytM2SourceBySr.ContainsKey(sr))
+                    return PushSytHcmM2OneRow(raw, sr, sytM2SourceBySr[sr]);
+                if (src == null && sytUnder18Srs.Contains(sr))
+                {
+                    Inventec.Common.Logging.LogSystem.Warn("SytHcm/M2: y lenh " + sr
+                        + " la ho so duoi 18 tuoi nhung chua co ban ghi Mau 02 -> khong day");
+                    return new KskSytHcmPushResult { Message = "Hồ sơ chưa nhập dữ liệu Mẫu 02" };
+                }
                 if (src == null)
                 {
                     Inventec.Common.Logging.LogSystem.Warn("SytHcm: y lenh " + sr
@@ -784,7 +871,7 @@ namespace HIS.Desktop.Plugins.KskSyncList
             catch (Exception ex)
             {
                 Inventec.Common.Logging.LogSystem.Error(ex);
-                return new KskSytHcmPushResult { Message = "Lỗi khi đẩy cổng Sở Y tế TP.HCM" };
+                return new KskSytHcmPushResult { Message = IntegrationErrorMessage.TagException(ex, KSK_PARTNER_SYT) };
             }
         }
 
@@ -991,7 +1078,7 @@ namespace HIS.Desktop.Plugins.KskSyncList
                     catch (Exception exRow)
                     {
                         Inventec.Common.Logging.LogSystem.Error(exRow);
-                        ado = BuildFailedResult(row, NowTimeNumber(), "VLG: lỗi tra cứu — " + exRow.Message);
+                        ado = BuildFailedResult(row, NowTimeNumber(), "VLG: lỗi tra cứu — " + IntegrationErrorMessage.TagException(exRow, KSK_PARTNER_VLG));
                         save = false;
                     }
                     results.Add(ado);
@@ -1002,7 +1089,7 @@ namespace HIS.Desktop.Plugins.KskSyncList
             {
                 Inventec.Common.Logging.LogSystem.Error(ex);
                 for (int i = results.Count; i < rowList.Count; i++)
-                    results.Add(BuildFailedResult(rowList[i], NowTimeNumber(), "VLG: lỗi tra cứu — " + ex.Message));
+                    results.Add(BuildFailedResult(rowList[i], NowTimeNumber(), "VLG: lỗi tra cứu — " + IntegrationErrorMessage.TagException(ex, KSK_PARTNER_VLG)));
             }
 
             if (saveList.Count > 0 && !SaveResults(saveList))
@@ -1279,6 +1366,42 @@ namespace HIS.Desktop.Plugins.KskSyncList
         /// Phan ly do cua cong KHAC (khong phai VLG) trong SYNC_FAILD_REASON: BuildResultAdo xep ly do cong khac
         /// TRUOC, doan VLG sau cung ("... | VLG: ..."). Bat dau bang "VLG:" -> chi VLG loi -> null.
         /// </summary>
+        #region Nhãn nguồn lỗi theo cổng KSK (vCong 62522)
+
+        private static readonly IntegrationPartner KSK_PARTNER_BYT = IntegrationPartner.HealthPortal("cổng liên thông KSK Bộ Y tế/HSSK");
+        private static readonly IntegrationPartner KSK_PARTNER_HCC = IntegrationPartner.HealthPortal("cổng HCC");
+        private static readonly IntegrationPartner KSK_PARTNER_SYT = IntegrationPartner.HealthPortal("cổng Sở Y tế TP.HCM");
+        private static readonly IntegrationPartner KSK_PARTNER_KDLSK = IntegrationPartner.HealthPortal("Kho dữ liệu sức khỏe toàn dân (hososuckhoe.com.vn)");
+        private static readonly IntegrationPartner KSK_PARTNER_VLG = IntegrationPartner.HealthPortal("cổng tiếp nhận KDLYT Vĩnh Long");
+        private static readonly System.Text.RegularExpressions.Regex GATEWAY_PREFIX = new System.Text.RegularExpressions.Regex(@"^\s*([A-Z][A-Za-z0-9 .]{0,15}):\s*");
+
+        /// <summary>
+        /// Gắn nhãn gọn "[NGUỒN LỖI → liên hệ ai]" vào lý do lỗi của 1 cổng, đặt SAU tiền tố cổng ("KDLSK: ", "VLG: ", "HCC: "...)
+        /// để OtherGatewayReason / "Cập nhật KQ cổng" vẫn tách được theo " | VLG:". Lý do đã có nhãn thì giữ nguyên.
+        /// </summary>
+        private static string TagReason(string reason, IntegrationPartner partner)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(reason)) return reason;
+                System.Text.RegularExpressions.Match m = GATEWAY_PREFIX.Match(reason);
+                if (m.Success)
+                {
+                    string prefix = reason.Substring(0, m.Length);
+                    string rest = reason.Substring(m.Length);
+                    return IntegrationErrorMessage.IsTagged(rest) ? reason : prefix + IntegrationErrorMessage.TagText(partner, rest);
+                }
+                return IntegrationErrorMessage.TagText(partner, reason);
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Warn(ex);
+                return reason;
+            }
+        }
+
+        #endregion
+
         private static string OtherGatewayReason(string reason)
         {
             if (string.IsNullOrWhiteSpace(reason)) return null;
@@ -1467,6 +1590,13 @@ namespace HIS.Desktop.Plugins.KskSyncList
                 try { sytHcmByO18 = LoadSytHcmByO18(over18s); }
                 catch (Exception exSyt) { Inventec.Common.Logging.LogSystem.Warn(exSyt); }
             }
+            // vCong61141: Mau 02 records of the under-18 records (same JIT reason -> separate method).
+            System.Collections.IDictionary sytM2ByU18 = null;
+            if (!string.IsNullOrWhiteSpace(this.sytHcmConnectionInfo))
+            {
+                try { sytM2ByU18 = LoadSytHcmM2ByU18(under18s); }
+                catch (Exception exM2) { Inventec.Common.Logging.LogSystem.Warn(exM2); }
+            }
 
             // Danh muc chi nhanh (cache local) — MA_CSKCB = HEIN_MEDI_ORG_CODE theo BRANCH_ID.
             Dictionary<long, HIS_BRANCH> branchById = null;
@@ -1604,6 +1734,15 @@ namespace HIS.Desktop.Plugins.KskSyncList
                             ClsMapJson = this.SytClsMapJson
                         };
                         if (sytHcmByO18 != null) AttachSytHcm(sytSourceBySr[sr], sytHcmByO18, over18.ID);
+                    }
+                    // vCong61141: under-18 record with a Mau 02 record -> form M2.
+                    if (under18 != null) sytUnder18Srs.Add(sr);
+                    if (!string.IsNullOrWhiteSpace(this.sytHcmConnectionInfo) && under18 != null
+                        && sytM2ByU18 != null && sytM2ByU18.Contains(under18.ID))
+                    {
+                        AttachSytHcmM2(sytM2SourceBySr, sr, sytM2ByU18, under18,
+                            (trea != null) ? ValOrNull(patById, trea.PATIENT_ID) : null, trea,
+                            ValOrNull(sreqById, sr), general, dhstOne ?? FirstDhstOfTreatment(dhstForInput), ranks);
                     }
                 }
                 catch (Exception exSytSrc) { Inventec.Common.Logging.LogSystem.Warn(exSytSrc); }
@@ -2267,6 +2406,85 @@ namespace HIS.Desktop.Plugins.KskSyncList
             return map;
         }
 
+        /// <summary>
+        /// vCong61141: pushes one under-18 record as form M2 (create-mau-phieu-m2). Same config,
+        /// token and signature as M3/M4; required fields are checked first (R19).
+        /// </summary>
+        private KskSytHcmPushResult PushSytHcmM2OneRow(string raw, long sr, KskSytHcmM2Source src)
+        {
+            try
+            {
+                KskSytHcmConfig cfg = GetSytHcmConfigOnce(raw);
+                if (cfg == null || !cfg.CanPush)
+                {
+                    string missingCfgFields = sytHcmCfgMissing;
+                    Inventec.Common.Logging.LogSystem.Warn("SytHcm/M2: cau hinh thieu truong [" + missingCfgFields + "] -> khong day");
+                    return new KskSytHcmPushResult { Message = "Cấu hình cổng Sở Y tế TP.HCM còn thiếu: " + missingCfgFields };
+                }
+
+                Dictionary<string, object> body = KskSytHcmBodyBuilder.BuildM2(src);
+                List<string> missing = KskSytHcmBodyBuilder.DescribeMissingRequiredM2(body);
+                if (missing != null && missing.Count > 0)
+                {
+                    string msg = "Hồ sơ (Mẫu 02) còn thiếu " + missing.Count + " thông tin bắt buộc: "
+                        + string.Join("; ", missing.ToArray());
+                    Inventec.Common.Logging.LogSystem.Warn("SytHcm/M2: y lenh " + sr + " -> " + msg);
+                    return new KskSytHcmPushResult { Message = msg };
+                }
+
+                KskSytHcmPushResult r = KskSytHcmPusher.Push(cfg, body, false, KskSytHcmPusher.SERVICE_CODE__M2);
+                Inventec.Common.Logging.LogSystem.Info("SytHcm/M2: y lenh " + sr + " -> "
+                    + (r != null ? r.ToString() : "khong co ket qua"));
+                return r;
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Error(ex);
+                return new KskSytHcmPushResult { Message = IntegrationErrorMessage.TagException(ex, KSK_PARTNER_SYT) };
+            }
+        }
+
+        /// <summary>
+        /// vCong61141: loads HIS_KSK_SYT_HCM_M2 of the under-18 records (one call for the whole batch).
+        /// Separate method: an old MOS.EFMODEL without the type must not break the whole sync (JIT).
+        /// </summary>
+        private System.Collections.IDictionary LoadSytHcmM2ByU18(List<HIS_KSK_UNDER_EIGHTEEN> under18s)
+        {
+            var map = new Dictionary<long, HIS_KSK_SYT_HCM_M2>();
+            if (under18s == null || under18s.Count == 0) return map;
+            List<long> ids = under18s.Where(x => x != null).Select(x => x.ID).Distinct().ToList();
+            var list = GetList<HIS_KSK_SYT_HCM_M2>("api/HisKskSytHcmM2/Get",
+                new MOS.Filter.HisKskSytHcmM2Filter { KSK_UNDER_EIGHTEEN_IDs = ids });
+            HashSet<long> idSet = new HashSet<long>(ids);
+            if (list != null)
+                foreach (var x in list)
+                    if (x != null && idSet.Contains(x.KSK_UNDER_EIGHTEEN_ID) && !map.ContainsKey(x.KSK_UNDER_EIGHTEEN_ID))
+                        map[x.KSK_UNDER_EIGHTEEN_ID] = x;
+            Inventec.Common.Logging.LogSystem.Info("SytHcm/M2: nap ban ghi Mau 02 cho "
+                + map.Count + "/" + ids.Count + " ho so KSK duoi 18 tuoi");
+            return map;
+        }
+
+        /// <summary>vCong61141: builds the M2 source of one KSK order.</summary>
+        private static void AttachSytHcmM2(Dictionary<long, KskSytHcmM2Source> target, long sr,
+            System.Collections.IDictionary m2ByU18, HIS_KSK_UNDER_EIGHTEEN under18, HIS_PATIENT patient,
+            HIS_TREATMENT treatment, HIS_SERVICE_REQ serviceReq, HIS_KSK_GENERAL general, HIS_DHST dhst,
+            List<HIS_HEALTH_EXAM_RANK> ranks)
+        {
+            if (target == null || m2ByU18 == null || under18 == null || !m2ByU18.Contains(under18.ID)) return;
+            target[sr] = new KskSytHcmM2Source
+            {
+                Patient = patient,
+                Treatment = treatment,
+                ServiceReq = serviceReq,
+                Under18 = under18,
+                General = general,
+                Dhst = dhst,
+                HisRanks = ranks,
+                M2 = (HIS_KSK_SYT_HCM_M2)m2ByU18[under18.ID]
+            };
+        }
+
         /// <summary>Gan HIS_KSK_SYT_HCM vao source KSK — tach rieng vi ly do JIT type-load nhu LoadSytHcmByO18.</summary>
         private static void AttachSytHcm(KskSytHcmSource src, System.Collections.IDictionary sytHcmByO18, long over18Id)
         {
@@ -2420,8 +2638,14 @@ namespace HIS.Desktop.Plugins.KskSyncList
                     string.IsNullOrEmpty(this.signSetting.SerialNumber) ? "(trong)" : this.signSetting.SerialNumber,
                     (rowList != null) ? rowList.Count : 0,
                     (concSigners != null) ? concSigners.Count : 0));
-                // CKS_NGUOI_KET_LUAN LUON ky bang HSM cua nguoi ket luan, khong phu thuoc cau hinh
-                // USB token/HSM (cau hinh do chi quyet dinh cach ky CKS_BENH_VIEN). Dieu kien duy nhat:
+                // Cau hinh USB token: CKS_NGUOI_KET_LUAN cung ky bang USB dang cam cho moi ho so.
+                if (!this.signSetting.IsHsm)
+                {
+                    Inventec.Common.Logging.LogSystem.Info(prefix + ": ky CKS_NGUOI_KET_LUAN + CKS_BENH_VIEN bang USB token"
+                        + " dang chon cho moi ho so (khong doi chieu nguoi dang nhap).");
+                    return;
+                }
+                // Cau hinh HSM: CKS_NGUOI_KET_LUAN ky bang HSM cua nguoi ket luan. Dieu kien:
                 // da chon he thong HSM (HsmType > 0) + nguoi ket luan co EMR_SIGNER.PCA_SERIAL.
                 if (this.signSetting.Id <= 0)
                 {
@@ -2887,7 +3111,7 @@ namespace HIS.Desktop.Plugins.KskSyncList
             return res;
         }
 
-        private static readonly string[] GatewayLabels = { "BYT:", "HSSK:", "HOC:", "HCC:", "VLG:", KDLSK_LABEL };
+        private static readonly string[] GatewayLabels = { "BYT:", "HSSK:", "HOC:", "HCC:", "VLG:", KDLSK_LABEL, FACARE_LABEL };
 
         private static bool HasGatewayLabel(string value)
         {
@@ -2989,14 +3213,16 @@ namespace HIS.Desktop.Plugins.KskSyncList
             int vi = parts.FindIndex(p => p.StartsWith("VLG:", StringComparison.OrdinalIgnoreCase));
             // Doan "KDLSK:" cung giu nguyen: ma giao dich la cach DUY NHAT tra cuu ket qua xu ly tren web Kho.
             int ki = parts.FindIndex(p => p.StartsWith(KDLSK_LABEL, StringComparison.OrdinalIgnoreCase));
+            // Doan "FACARE:" giu nguyen: trang thai quyet dinh co gui lai FaCare khong (gui lai = trung luot kham).
+            int fi = parts.FindIndex(p => p.StartsWith(FACARE_LABEL, StringComparison.OrdinalIgnoreCase));
             int over = value.Length - SYNC_CODE_MAX_LEN;
-            if (vi >= 0 || ki >= 0)
+            if (vi >= 0 || ki >= 0 || fi >= 0)
             {
                 while (over > 0)
                 {
                     int j = -1;
                     for (int k = 0; k < parts.Count; k++)
-                        if (k != vi && k != ki && parts[k].Length > SEGMENT_MIN_KEEP && (j < 0 || parts[k].Length > parts[j].Length)) j = k;
+                        if (k != vi && k != ki && k != fi && parts[k].Length > SEGMENT_MIN_KEEP && (j < 0 || parts[k].Length > parts[j].Length)) j = k;
                     if (j < 0) break;
                     int cut = Math.Min(over, parts[j].Length - SEGMENT_MIN_KEEP);
                     parts[j] = parts[j].Substring(0, parts[j].Length - cut);
@@ -3546,7 +3772,8 @@ namespace HIS.Desktop.Plugins.KskSyncList
         /// </summary>
         private KskSyncResultADO BuildResultAdo(V_HIS_KSK_SYNC row, ResultADO pushResult,
             KskHccPushResult hccResult, KskVlgPushResult vlgResult, long syncTime,
-            string libSingleLabel, string configError, KskSytHcmPushResult sytResult, KskKdlskPushResult kdlskResult)
+            string libSingleLabel, string configError, KskSytHcmPushResult sytResult, KskKdlskPushResult kdlskResult,
+            KskFacarePushResult facareResult = null)
         {
             KskSyncResultADO ado = NewResult(row, syncTime);
             PushResponse resp = ExtractResponse(pushResult);
@@ -3557,17 +3784,20 @@ namespace HIS.Desktop.Plugins.KskSyncList
             // này sẽ bị ghi nhầm là "chưa chọn cổng nào để đẩy".
             bool hasSyt = sytResult != null;
             bool hasKdlsk = kdlskResult != null;
+            bool hasFacare = facareResult != null;
 
             bool libOk = hasLib && pushResult.Success;
             bool hccOk = hasHcc && hccResult.Success;
             bool vlgOk = hasVlg && vlgResult.Success;
             bool sytOk = hasSyt && sytResult.Success;
             bool kdlskOk = hasKdlsk && kdlskResult.Success;
+            bool facareOk = hasFacare && facareResult.Success;
 
-            bool success = (hasLib || hasHcc || hasVlg || hasSyt || hasKdlsk)
+            bool success = (hasLib || hasHcc || hasVlg || hasSyt || hasKdlsk || hasFacare)
                         && (!hasLib || libOk) && (!hasHcc || hccOk)
                         && (!hasVlg || vlgOk) && (!hasSyt || sytOk)
                         && (!hasKdlsk || kdlskOk)
+                        && (!hasFacare || facareOk)
                         && string.IsNullOrEmpty(configError);
 
             ado.SYNC_RESULT_TYPE = success ? RESULT_SUCCESS : RESULT_FAILED;
@@ -3608,6 +3838,13 @@ namespace HIS.Desktop.Plugins.KskSyncList
             string kdlskTxn = kdlskSent ? EmptyToNull(kdlskResult.TxnCode) : storedKdlskTxn;
             string kdlskReg = hasKdlsk ? kdlskResult.State : storedKdlskReg;
             bool kdlskInvolved = hasKdlsk || storedKdlskTxn != null || storedKdlskReg != null;
+            // FACARE: đoạn "FACARE:" riêng — mã yêu cầu của lần GỬI hồ sơ + trạng thái (quyết định có gửi lại không).
+            // Lượt này không gửi hồ sơ -> giữ mã yêu cầu lần trước; trạng thái hồ sơ đã có trên cổng không bị ghi đè.
+            string storedFacareTxn = GetFacareSegment(storedTxn);
+            string storedFacareReg = GetFacareSegment(storedReg);
+            string facareTxn = (hasFacare && !string.IsNullOrEmpty(facareResult.RequestId)) ? facareResult.RequestId : storedFacareTxn;
+            string facareReg = hasFacare ? MergeFacareState(storedFacareReg, facareResult.State) : storedFacareReg;
+            bool facareInvolved = hasFacare || storedFacareTxn != null || storedFacareReg != null;
             bool otherSource = hasLib || hasHcc;
             if (!hasVlg && !otherSource)
             {
@@ -3625,7 +3862,7 @@ namespace HIS.Desktop.Plugins.KskSyncList
             {
                 // Nhieu cong: gan nhan theo cong THAM GIA (khong theo gia tri co/khong) de doan VLG luon co nhan.
                 bool forceLabel = otherSource && (hasVlg || !string.IsNullOrEmpty(vlgTxn) || !string.IsNullOrEmpty(vlgReg)
-                    || kdlskInvolved);
+                    || kdlskInvolved || facareInvolved);
                 ado.TRANSACTION_CODE = JoinGatewayValue(txn, hasHcc ? hccResult.TxnCode : null, vlgTxn, libSingleLabel, forceLabel);
                 ado.REGISTRATION_NO = JoinGatewayValue(regState, hasHcc ? hccResult.State : null, vlgReg, libSingleLabel, forceLabel);
             }
@@ -3633,6 +3870,11 @@ namespace HIS.Desktop.Plugins.KskSyncList
             {
                 ado.TRANSACTION_CODE = SetKdlskSegment(ado.TRANSACTION_CODE, kdlskTxn, true);
                 ado.REGISTRATION_NO = SetKdlskSegment(ado.REGISTRATION_NO, kdlskReg, false);
+            }
+            if (facareInvolved)
+            {
+                ado.TRANSACTION_CODE = SetFacareSegment(ado.TRANSACTION_CODE, facareTxn, true);
+                ado.REGISTRATION_NO = SetFacareSegment(ado.REGISTRATION_NO, facareReg, false);
             }
             // Lan day nay KHONG co ma giao dich/trang thai (bi chan truoc khi gui, mat mang...) -> GIU
             // gia tri da luu cua ho so (backend upsert ghi de nguyen cot — null se XOA tracking_id cua
@@ -3660,31 +3902,37 @@ namespace HIS.Desktop.Plugins.KskSyncList
                     + " — tra cứu kết quả xử lý trên hososuckhoe.com.vn theo mã giao dịch";
                 ado.SuccessNote = string.IsNullOrEmpty(ado.SuccessNote) ? note : (ado.SuccessNote + "; " + note);
             }
+            // FaCare: cổng đã tiếp nhận / đã xác nhận liên thông / hồ sơ đã có trên cổng (không gửi lại).
+            if (success && hasFacare && facareOk && !string.IsNullOrEmpty(facareResult.Note))
+                ado.SuccessNote = string.IsNullOrEmpty(ado.SuccessNote) ? facareResult.Note : (ado.SuccessNote + "; " + facareResult.Note);
             if (!success)
             {
                 var reasons = new List<string>();
                 if (hasLib && !libOk)
-                    reasons.Add(!string.IsNullOrEmpty(pushResult.Message) ? pushResult.Message : "Đồng bộ thất bại");
+                    reasons.Add(TagReason(!string.IsNullOrEmpty(pushResult.Message) ? pushResult.Message : "Đồng bộ thất bại", KSK_PARTNER_BYT));
                 if (hasHcc && !hccOk)
-                    reasons.Add(!string.IsNullOrEmpty(hccResult.Message) ? hccResult.Message : "HCC: đồng bộ thất bại");
+                    reasons.Add(TagReason(!string.IsNullOrEmpty(hccResult.Message) ? hccResult.Message : "HCC: đồng bộ thất bại", KSK_PARTNER_HCC));
                 if (hasSyt && !sytOk)
-                    reasons.Add("SYT TP.HCM: " + (!string.IsNullOrEmpty(sytResult.Message)
+                    reasons.Add("SYT TP.HCM: " + IntegrationErrorMessage.TagText(KSK_PARTNER_SYT, !string.IsNullOrEmpty(sytResult.Message)
                         ? sytResult.Message : "đồng bộ thất bại"));
                 if (hasKdlsk && !kdlskOk)
-                    reasons.Add(!string.IsNullOrEmpty(kdlskResult.Message) ? kdlskResult.Message : "KDLSK: đồng bộ thất bại");
-                if (!string.IsNullOrEmpty(configError)) reasons.Add(configError);
+                    reasons.Add(TagReason(!string.IsNullOrEmpty(kdlskResult.Message) ? kdlskResult.Message : "KDLSK: đồng bộ thất bại", KSK_PARTNER_KDLSK));
+                if (hasFacare && !facareOk)
+                    reasons.Add(TagReason(!string.IsNullOrEmpty(facareResult.Message) ? facareResult.Message : "FACARE: đồng bộ thất bại", KSK_PARTNER_FACARE));
+                if (!string.IsNullOrEmpty(configError)) reasons.Add(TagReason(configError, KSK_PARTNER_BYT));
                 // Ly do VLG xep CUOI: "Cap nhat KQ cong" doc phan truoc " | VLG:" la loi cong khac (OtherGatewayReason).
                 if (hasVlg && !vlgOk)
                 {
                     string vm = !string.IsNullOrEmpty(vlgResult.Message) ? vlgResult.Message : "VLG: đồng bộ thất bại";
                     if (!vm.TrimStart().StartsWith("VLG", StringComparison.OrdinalIgnoreCase)) vm = "VLG: " + vm;
-                    reasons.Add(vm);
+                    reasons.Add(TagReason(vm, KSK_PARTNER_VLG));
                 }
                 // Chi khi KHONG co cong nao duoc day (truoc day thieu !hasVlg + cau "if" treo: ho so chi day VLG
                 // ma that bai luon bi noi them "Chua chon cong", ly do loi SYT bi nuot, configError ghi 2 lan).
-                if (!hasLib && !hasHcc && !hasVlg && !hasSyt && !hasKdlsk && string.IsNullOrEmpty(configError))
+                if (!hasLib && !hasHcc && !hasVlg && !hasSyt && !hasKdlsk && !hasFacare && string.IsNullOrEmpty(configError))
                     reasons.Add("Chưa chọn cổng liên thông để đẩy");
-                ado.SYNC_FAILD_REASON = string.Join(" | ", reasons);
+                // SYNC_FAILD_REASON VARCHAR2(4000 BYTE) (vCong 62522)
+                ado.SYNC_FAILD_REASON = IntegrationErrorMessage.TruncateUtf8(string.Join(" | ", reasons), 4000);
             }
             return ado;
         }

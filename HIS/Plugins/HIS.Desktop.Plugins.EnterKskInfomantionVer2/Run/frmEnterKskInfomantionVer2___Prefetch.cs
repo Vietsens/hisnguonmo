@@ -118,6 +118,11 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                     preKskOthers = sdo.HisKskOthers;
                     preKskUnderSixes = sdo.HisKskUnderSixs;
                     preKskMentals = sdo.HisKskMentals;
+                    // Mẫu 5 + Mẫu 6 lái xe (chung bảng HIS_KSK_PRO_DRIVER, mọi y lệnh của hồ sơ) + tiền sử gắn theo bản ghi
+                    preKskProDrivers = sdo.HisKskProDrivers;
+                    preDitysProDriver = sdo.HisPeriodDriverDitys != null
+                        ? sdo.HisPeriodDriverDitys.Where(x => x != null && x.KSK_PRO_DRIVER_ID.HasValue).ToList()
+                        : null;
                     preTreatments = sdo.HisTreatments;
                     preKskContracts = sdo.HisKskContracts;
                     preUneiVatys = sdo.HisKskUneiVatys;
@@ -137,6 +142,9 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
 
                     // Bảng dữ liệu riêng của mẫu M4 (Sở Y tế TP.HCM) — chỉ gọi khi viện đã khai báo cấu hình.
                     if (o18 != null) LoadKskSytHcm(o18.ID);
+                    // vCong61141: Mau 02 record of the under-18 record (portal declared only).
+                    var u18 = (preKskUnderEighteens != null) ? preKskUnderEighteens.FirstOrDefault() : null;
+                    if (u18 != null) LoadKskSytHcmM2(u18.ID);
                     if (sdo.HisPeriodDriverDitys != null)
                     {
                         if (o18 != null)

@@ -35,6 +35,9 @@
     <StartupObject />
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="Inventec.Common.IntegrationError">
+      <HintPath>..\..\..\..\lib\Inventec.Common\Inventec.Common.IntegrationError\Inventec.Common.IntegrationError.dll</HintPath>
+    </Reference>
     <Reference Include="DevExpress.Data.v15.2, Version=15.2.9.0, Culture=neutral, PublicKeyToken=b88d1754d700e49a, processorArchitecture=MSIL" />
     <Reference Include="DevExpress.Printing.v15.2.Core, Version=15.2.9.0, Culture=neutral, PublicKeyToken=b88d1754d700e49a, processorArchitecture=MSIL" />
     <Reference Include="DevExpress.Utils.v15.2, Version=15.2.9.0, Culture=neutral, PublicKeyToken=b88d1754d700e49a, processorArchitecture=MSIL" />
@@ -190,6 +193,8 @@
     <Compile Include="KskHccPusher.cs" />
     <Compile Include="KskVlgPusher.cs" />
     <Compile Include="KskKdlskPusher.cs" />
+    <Compile Include="KskFacarePusher.cs" />
+    <Compile Include="KskSyncProcessor___Facare.cs" />
     <Compile Include="KskConclusionRules.cs" />
     <Compile Include="KskVlgLengthRules.cs" />
     <Compile Include="KskHccJsonConverter.cs" />
@@ -205,6 +210,7 @@
     </Compile>
     <Compile Include="ADO\KskSytClsMapADO.cs" />
     <Compile Include="KskSytHcmBodyBuilder.cs" />
+    <Compile Include="KskSytHcmM2BodyBuilder.cs" />
     <Compile Include="KskSytHcmFakeData.cs" />
     <Compile Include="KskSytHcmPayload.cs" />
     <Compile Include="KskSytHcmPusher.cs" />

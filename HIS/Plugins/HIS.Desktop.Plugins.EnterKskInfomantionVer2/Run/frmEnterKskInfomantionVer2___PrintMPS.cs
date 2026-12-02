@@ -50,6 +50,10 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
             MPS000499,
             MPS000516,
             MPS000520, // Giấy khám sức khỏe tâm thần (Mẫu 04 TT 25/2026)
+            MPS000523, // Giấy KSK định kỳ cho người cao tuổi (Mẫu 4 SYT TP.HCM, task 60377)
+            MPS000524, // Giấy KSK của người lái xe (Mẫu 5 TT 36/2024/TT-BYT)
+            MPS000525, // Giấy KSK định kỳ người hành nghề lái xe ô tô (Mẫu 06 TT 25/2026)
+            MPS000526, // Giấy KSK và KSK định kỳ người từ đủ 18 tuổi (Mẫu 3 SYT TP.HCM, task 60376)
         }
         /// <summary>Y lệnh KSK (entity HIS_SERVICE_REQ) — nạp 1 lần trước khi in, truyền vào PDO các Mps (key SREQ_).</summary>
         private HIS_SERVICE_REQ printKskServiceReq;
@@ -60,11 +64,11 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
         {
             try
             {
-                // Đảm bảo avatar truyền sang MPS: nếu TDL_PATIENT_AVATAR_URL trên service_req trống
-                // thì lấy AVATAR_URL từ HIS_PATIENT để biểu in vẫn hiển thị ảnh chân dung.
-                EnsurePatientAvatarUrlForPrint();
                 // Nạp y lệnh (HIS_SERVICE_REQ) + bệnh nhân (HIS_PATIENT) truyền vào PDO các Mps.
                 LoadServiceReqAndPatientForPrint();
+                // Đảm bảo avatar truyền sang MPS là ảnh mới nhất của bệnh nhân (AVATAR_URL trên HIS_PATIENT vừa nạp);
+                // HIS_PATIENT không có ảnh thì giữ TDL_PATIENT_AVATAR_URL trên service_req.
+                EnsurePatientAvatarUrlForPrint();
                 Inventec.Common.RichEditor.RichEditorStore richEditorMain = new Inventec.Common.RichEditor.RichEditorStore(ApiConsumers.SarConsumer, ConfigSystems.URI_API_SAR, LanguageManager.GetLanguage(), Inventec.Desktop.Common.LocalStorage.Location.PrintStoreLocation.PrintTemplatePath);
                 switch (printType)
                 {
@@ -95,6 +99,18 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                     case PRINT_TYPE.MPS000520:
                         richEditorMain.RunPrintTemplate("Mps000520", DelegateRunPrinter);
                         break;
+                    case PRINT_TYPE.MPS000523:
+                        richEditorMain.RunPrintTemplate(PRINT_TYPE_CODE__MPS000523, DelegateRunPrinter);
+                        break;
+                    case PRINT_TYPE.MPS000524:
+                        richEditorMain.RunPrintTemplate("Mps000524", DelegateRunPrinter);
+                        break;
+                    case PRINT_TYPE.MPS000525:
+                        richEditorMain.RunPrintTemplate("Mps000525", DelegateRunPrinter);
+                        break;
+                    case PRINT_TYPE.MPS000526:
+                        richEditorMain.RunPrintTemplate(PRINT_TYPE_CODE__MPS000526, DelegateRunPrinter);
+                        break;
                 }
             }
             catch (Exception ex)
@@ -104,16 +120,18 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
         }
 
         /// <summary>
-        /// Nếu HIS_SERVICE_REQ.TDL_PATIENT_AVATAR_URL trống thì lấy AVATAR_URL từ HIS_PATIENT
-        /// gán vào currentServiceReq để các PDO (Mps000315/452/453/454/499...) in được ảnh chân dung.
+        /// Lấy AVATAR_URL từ HIS_PATIENT (ảnh mới nhất — ảnh chụp ở form này không cập nhật vào
+        /// HIS_SERVICE_REQ.TDL_PATIENT_AVATAR_URL) gán vào currentServiceReq để các PDO
+        /// (Mps000315/452/453/454/499...) in đúng ảnh chân dung đang hiển thị. Gọi sau LoadServiceReqAndPatientForPrint.
         /// </summary>
         private void EnsurePatientAvatarUrlForPrint()
         {
             try
             {
                 if (currentServiceReq == null) return;
-                if (!string.IsNullOrEmpty(currentServiceReq.TDL_PATIENT_AVATAR_URL)) return;
-                string url = GetPatientAvatarUrl(currentServiceReq.TDL_PATIENT_ID);
+                string url = printKskPatient != null
+                    ? printKskPatient.AVATAR_URL
+                    : GetPatientAvatarUrl(currentServiceReq.TDL_PATIENT_ID);
                 if (!string.IsNullOrEmpty(url))
                     currentServiceReq.TDL_PATIENT_AVATAR_URL = url;
             }
@@ -190,6 +208,18 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                         break;
                     case "Mps000520":
                         LoadBieuMauPhieuMps000520(printTypeCode, fileName, ref result);
+                        break;
+                    case PRINT_TYPE_CODE__MPS000523:
+                        LoadBieuMauPhieuMps000523(printTypeCode, fileName, ref result);
+                        break;
+                    case "Mps000524":
+                        LoadBieuMauPhieuMps000524(printTypeCode, fileName, ref result);
+                        break;
+                    case "Mps000525":
+                        LoadBieuMauPhieuMps000525(printTypeCode, fileName, ref result);
+                        break;
+                    case PRINT_TYPE_CODE__MPS000526:
+                        LoadBieuMauPhieuMps000526(printTypeCode, fileName, ref result);
                         break;
                 }
             }
@@ -369,6 +399,8 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                 rdo.KskPatient = printKskPatient;         // bệnh nhân HIS_PATIENT
                 // Kết luận theo bệnh (ICD-10) — lưu ở HIS_KSK_GENERAL (UC dùng chung mọi tab KSK)
                 rdo.HisKskGeneral = BuildKskGeneralForPrint();
+                // vCong61141: keys of the Mau 02 template (null when the portal is not declared).
+                rdo.M2SingleKeys = BuildM2PrintKeys();
                     PrintData(printTypeCode, fileName, rdo, ref result);
                 }
                 catch (Exception ex)

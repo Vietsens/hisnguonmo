@@ -108,6 +108,9 @@
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\..\..\..\lib\Inventec.Common\Inventec.Common.FlexCelPrint\Inventec.Common.FlexCelPrint.dll</HintPath>
     </Reference>
+    <Reference Include="Inventec.Common.IntegrationError">
+      <HintPath>..\..\..\..\lib\Inventec.Common\Inventec.Common.IntegrationError\Inventec.Common.IntegrationError.dll</HintPath>
+    </Reference>
     <Reference Include="Inventec.Common.Logging">
       <HintPath>..\..\..\..\lib\Inventec.Common\Inventec.Common.Logging\Inventec.Common.Logging.dll</HintPath>
     </Reference>
@@ -249,6 +252,9 @@
     </Compile>
     <Compile Include="CreateTransReqQR\frmCreateTransReqQR.Designer.cs">
       <DependentUpon>frmCreateTransReqQR.cs</DependentUpon>
+    </Compile>
+    <Compile Include="CreateTransReqQR\frmCreateTransReqQR__SelectService.cs">
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="CreateTransReqQR\frmSubScreen.cs">
       <SubType>Form</SubType>

@@ -87,6 +87,12 @@ namespace HIS.Desktop.Plugins.ExportXmlQD130.ADO
         internal const string HIS_CSDL_CANTHO_3176__CONNECTION_INFO = "HIS.CSDL_CANTHO_3176.CONNECTION_INFO";
         internal static string CSDL_CANTHO_3176__CONNECTION_INFO;
 
+        //Việc 62218/62313 - Kho dữ liệu dùng chung tỉnh Lào Cai (qua LGSP):
+        //ClientID;ClientSecret|MaCoSo;IdNguonDuLieu;ApiKey|MaCoSo;IdNguonDuLieu;ApiKey...
+        //Không khai báo = ẩn nút "Gửi Kho DL Lào Cai".
+        internal const string HIS_KDL_LAOCAI__CONNECTION_INFO = "HIS.KDL_LAOCAI.CONNECTION_INFO";
+        internal static string KDL_LAOCAI__CONNECTION_INFO;
+
         //Việc 61380: "1" = tự động xuất XML 130 của hồ sơ điều trị nội trú, ngoại trú có số vào viện khi đủ 48 giờ
         //kể từ thời gian vào điều trị, ghi ra Thư mục lưu XML hồ sơ đủ 48 giờ. Khác "1" = tắt.
         internal const string HIS_QD_130_BYT__AUTO_EXPORT_XML_AFTER_48H = "HIS.QD_130_BYT.AUTO_EXPORT_XML_AFTER_48H";
@@ -102,6 +108,23 @@ namespace HIS.Desktop.Plugins.ExportXmlQD130.ADO
         //Việc 60261: đối tượng BHYT - chỉ kiểm thông tin thẻ của hồ sơ BHYT
         private const string MOS_HIS_PATIENT_TYPE__PATIENT_TYPE_CODE__BHYT = "MOS.HIS_PATIENT_TYPE.PATIENT_TYPE_CODE.BHYT";
         internal static long PATIENT_TYPE_ID__BHYT;
+
+        //Việc 60262: "1" = hồ sơ CHƯA KẾT THÚC ĐIỀU TRỊ vẫn xuất được XML 130 để kiểm tra (nút Xuất XML, XML 3176,
+        //menu "Xuất XML (không bao gồm giám định y khoa)", cột Xem XML) - thư viện sinh ở chế độ hồ sơ đang điều trị
+        //(RunInTreatment), tên tệp thêm đuôi _DANG_DIEU_TRI. Khác "1" = như cũ (báo "Hồ sơ chưa có thời gian khóa viện phí").
+        internal const string HIS_QD_130_BYT__EXPORT_XML_IN_TREATMENT = "HIS.QD_130_BYT.EXPORT_XML_IN_TREATMENT";
+        internal const string EXPORT_XML_IN_TREATMENT__ON = "1";
+        internal static string QD_130_BYT__EXPORT_XML_IN_TREATMENT;
+
+        //vCong60263: "1" = ghi nhật ký mỗi lần gửi XML 130 và hiện nút Nhật ký trên màn hình này.
+        //Khác "1"/không khai = viện không dùng = ẩn nút, máy trạm không gửi kèm thông tin nhật ký.
+        //Máy chủ vẫn là nơi quyết định cuối cùng có ghi hay không.
+        internal const string MOS_HIS_TREATMENT__XML130_SAVE_SEND_LOG = "MOS.HIS_TREATMENT.XML130_SAVE_SEND_LOG";
+        internal static string XML130_SAVE_SEND_LOG;
+
+        //vCong60263: số ngày giữ lại dòng nhật ký, chỉ dùng để hiển thị chú thích trên màn Nhật ký.
+        internal const string MOS_HIS_TREATMENT__XML130_SEND_LOG_KEEP_DAYS = "MOS.HIS_TREATMENT.XML130_SEND_LOG_KEEP_DAYS";
+        internal static string XML130_SEND_LOG_KEEP_DAYS;
 
         internal static void LoadConfig()
         {
@@ -126,9 +149,16 @@ namespace HIS.Desktop.Plugins.ExportXmlQD130.ADO
                 HSSK_HOC_2062__CONNECTION_INFO = GetValue(MOS_HIS_KSK_SYNC__HSSK_HOC_2062_CONNECTION_INFO);
                 //Cổng CSDL Y tế Cần Thơ — liên thông KCB theo QĐ 3176
                 CSDL_CANTHO_3176__CONNECTION_INFO = GetValue(HIS_CSDL_CANTHO_3176__CONNECTION_INFO);
+                //Kho dữ liệu dùng chung tỉnh Lào Cai — gửi dữ liệu khám bệnh, chữa bệnh (XML8)
+                KDL_LAOCAI__CONNECTION_INFO = GetValue(HIS_KDL_LAOCAI__CONNECTION_INFO);
                 QD_130_BYT__AUTO_EXPORT_XML_AFTER_48H = GetValue(HIS_QD_130_BYT__AUTO_EXPORT_XML_AFTER_48H);
                 QD_130_BYT__XML1_CARD_INFO_WARNING = GetValue(HIS_QD_130_BYT__XML1_CARD_INFO_WARNING);
                 PATIENT_TYPE_ID__BHYT = GetPatientTypeId(GetValue(MOS_HIS_PATIENT_TYPE__PATIENT_TYPE_CODE__BHYT));
+                QD_130_BYT__EXPORT_XML_IN_TREATMENT = GetValue(HIS_QD_130_BYT__EXPORT_XML_IN_TREATMENT);
+
+                //vCong60263 - Nhật ký gửi XML 130
+                XML130_SAVE_SEND_LOG = GetValue(MOS_HIS_TREATMENT__XML130_SAVE_SEND_LOG);
+                XML130_SEND_LOG_KEEP_DAYS = GetValue(MOS_HIS_TREATMENT__XML130_SEND_LOG_KEEP_DAYS);
             }
             catch (Exception ex)
             {

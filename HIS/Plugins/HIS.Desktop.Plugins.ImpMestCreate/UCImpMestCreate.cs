@@ -332,6 +332,7 @@ namespace HIS.Desktop.Plugins.ImpMestCreate
                 WaitingManager.Hide();
                 TaskAll();
                 VisibleColumn();
+                InitSupplyOrder();
             }
             catch (Exception ex)
             {
@@ -2573,8 +2574,10 @@ namespace HIS.Desktop.Plugins.ImpMestCreate
                                     mediPaty.EXP_VAT_RATIO = paty.VAT_RATIO;
                                     if (tp == 1 || tp == 2 || tp == 3)
                                     {
-                                        mediPaty.EXP_VAT_RATIO = 0; 
-                                        mediPaty.EXP_PRICE = paty.PRICE;
+                                        decimal roundPatyPrice, roundPatyVat;
+                                        GetRoundedPatyPrice(paty, out roundPatyPrice, out roundPatyVat);
+                                        mediPaty.EXP_VAT_RATIO = roundPatyVat;
+                                        mediPaty.EXP_PRICE = roundPatyPrice;
                                     }
                                     this.currrentServiceAdo.HisMedicinePatys.Add(mediPaty);
                                 }
@@ -2601,8 +2604,10 @@ namespace HIS.Desktop.Plugins.ImpMestCreate
                                     mediPaty.EXP_VAT_RATIO = paty.VAT_RATIO;
                                     if (tp == 1 || tp == 2 || tp == 3)
                                     {
-                                        mediPaty.EXP_VAT_RATIO = 0;
-                                        mediPaty.EXP_PRICE = paty.PRICE;
+                                        decimal roundPatyPrice, roundPatyVat;
+                                        GetRoundedPatyPrice(paty, out roundPatyPrice, out roundPatyVat);
+                                        mediPaty.EXP_VAT_RATIO = roundPatyVat;
+                                        mediPaty.EXP_PRICE = roundPatyPrice;
                                     }
                                     this.currrentServiceAdo.HisMedicinePatys.Add(mediPaty);
                                 }
@@ -2786,8 +2791,10 @@ namespace HIS.Desktop.Plugins.ImpMestCreate
 
                                     if (tp == 1 || tp == 2 || tp == 3)
                                     {
-                                        matePaty.EXP_VAT_RATIO = 0;
-                                        matePaty.EXP_PRICE = paty.PRICE;
+                                        decimal roundPatyPrice, roundPatyVat;
+                                        GetRoundedPatyPrice(paty, out roundPatyPrice, out roundPatyVat);
+                                        matePaty.EXP_VAT_RATIO = roundPatyVat;
+                                        matePaty.EXP_PRICE = roundPatyPrice;
                                     }
                                     this.currrentServiceAdo.HisMaterialPatys.Add(matePaty);
                                 }
@@ -2816,8 +2823,10 @@ namespace HIS.Desktop.Plugins.ImpMestCreate
                                     matePaty.EXP_VAT_RATIO = paty.VAT_RATIO;
                                     if (tp == 1 || tp == 2 || tp == 3)
                                     {
-                                        matePaty.EXP_VAT_RATIO = 0;
-                                        matePaty.EXP_PRICE = paty.PRICE;
+                                        decimal roundPatyPrice, roundPatyVat;
+                                        GetRoundedPatyPrice(paty, out roundPatyPrice, out roundPatyVat);
+                                        matePaty.EXP_VAT_RATIO = roundPatyVat;
+                                        matePaty.EXP_PRICE = roundPatyPrice;
                                     }
                                     this.currrentServiceAdo.HisMaterialPatys.Add(matePaty);
                                 }
@@ -3065,6 +3074,11 @@ namespace HIS.Desktop.Plugins.ImpMestCreate
                         message += check + "\n";
                     }
                     DevExpress.XtraEditors.XtraMessageBox.Show(message, "Cảnh báo");
+                }
+
+                if (!CheckSupplyOrderOverAmount())
+                {
+                    return;
                 }
 
                 bool success = false;
@@ -3329,6 +3343,7 @@ namespace HIS.Desktop.Plugins.ImpMestCreate
                 ResetValueControlDetail();
                 ResetValueControlCommon();
                 SetEnableControlCommon();
+                ResetSupplyOrder();
                 SetDefaultImpMestType();
                 SetControlEnableImMestTypeManu();
                 LoadDataToComboSupplier(listSupplier);
@@ -3701,8 +3716,10 @@ namespace HIS.Desktop.Plugins.ImpMestCreate
                             mediPaty.EXP_VAT_RATIO = paty.VAT_RATIO;
                             if (tpUpdate == 1 || tpUpdate == 2 || tpUpdate == 3)
                             {
-                                mediPaty.EXP_VAT_RATIO = 0;
-                                mediPaty.EXP_PRICE = paty.PRICE;
+                                decimal roundPatyPrice, roundPatyVat;
+                                GetRoundedPatyPrice(paty, out roundPatyPrice, out roundPatyVat);
+                                mediPaty.EXP_VAT_RATIO = roundPatyVat;
+                                mediPaty.EXP_PRICE = roundPatyPrice;
                             }
                             LogPatyPrice("MedicinePaty_Update", paty, mediPaty.EXP_PRICE, mediPaty.EXP_VAT_RATIO);
 
@@ -3807,8 +3824,10 @@ namespace HIS.Desktop.Plugins.ImpMestCreate
                             matePaty.EXP_VAT_RATIO = paty.VAT_RATIO;
                             if (tpUpdate == 1 || tpUpdate == 2 || tpUpdate == 3)
                             {
-                                matePaty.EXP_VAT_RATIO = 0;
-                                matePaty.EXP_PRICE = paty.PRICE;
+                                decimal roundPatyPrice, roundPatyVat;
+                                GetRoundedPatyPrice(paty, out roundPatyPrice, out roundPatyVat);
+                                matePaty.EXP_VAT_RATIO = roundPatyVat;
+                                matePaty.EXP_PRICE = roundPatyPrice;
                             }
                             LogPatyPrice("MaterialPaty_Update", paty, matePaty.EXP_PRICE, matePaty.EXP_VAT_RATIO);
 
@@ -5476,12 +5495,14 @@ namespace HIS.Desktop.Plugins.ImpMestCreate
         }
         public decimal RoundDown(decimal i, double decimalPlaces)
         {
+            i = PreRoundForKeepImpVat(i, decimalPlaces);
             var power = Convert.ToDecimal(Math.Pow(10, decimalPlaces));
             return Math.Floor(i * power) / power;
         }
 
         public decimal RoundUp(decimal i, double decimalPlaces)
         {
+            i = PreRoundForKeepImpVat(i, decimalPlaces);
             var power = Convert.ToDecimal(Math.Pow(10, decimalPlaces));
             return Math.Ceiling(i * power) / power;
         }

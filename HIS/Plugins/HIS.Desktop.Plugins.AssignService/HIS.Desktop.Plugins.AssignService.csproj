@@ -174,6 +174,9 @@
     <Reference Include="Inventec.Common.FlexCelPrint">
       <HintPath>..\..\..\..\lib\Inventec.Common\Inventec.Common.FlexCelPrint\Inventec.Common.FlexCelPrint.dll</HintPath>
     </Reference>
+    <Reference Include="Inventec.Common.IntegrationError">
+      <HintPath>..\..\..\..\lib\Inventec.Common\Inventec.Common.IntegrationError\Inventec.Common.IntegrationError.dll</HintPath>
+    </Reference>
     <Reference Include="Inventec.Common.LocalStorage.SdaConfig">
       <HintPath>..\..\..\..\lib\Inventec.Common\Inventec.Common.LocalStorage.SdaConfig\Inventec.Common.LocalStorage.SdaConfig.dll</HintPath>
     </Reference>
@@ -320,6 +323,8 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="ChangeBedWarning.cs" />
+    <Compile Include="HeldBedProcessor.cs" />
     <Compile Include="PayBeforeFinishWarning.cs" />
     <Compile Include="ADO\AcsUserADO.cs" />
     <Compile Include="ADO\ExecuteRoomConfirmADO.cs" />
@@ -425,6 +430,9 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="AssignService\frmAssignService__Print_v2.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="AssignService\frmAssignService__QrSelectService.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="AssignService\frmAssignService__BangKe.cs">

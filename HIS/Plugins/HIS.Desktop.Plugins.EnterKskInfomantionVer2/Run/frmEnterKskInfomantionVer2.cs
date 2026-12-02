@@ -108,6 +108,12 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
         private const string CONTENT_SUBCLINICAL_ARG__WITH_EXECUTOR = "WITH_EXECUTOR";
 
         /// <summary>
+        /// Cờ truyền cho plugin ContentSubclinical (ContentSubclinicalBehavior.ARG__VALUE_ONLY): headless theo serviceIds
+        /// chỉ trả "giá trị đơn vị" (không kèm tên chỉ số) → dùng cho các ô 1b Sinh hóa máu (đường máu, urê...).
+        /// </summary>
+        private const string CONTENT_SUBCLINICAL_ARG__VALUE_ONLY = "VALUE_ONLY";
+
+        /// <summary>
         /// Combo "Người khám" đang bị THU HẸP datasource theo người thực hiện y lệnh (mục 4 KQ khám CLS khác → combo (4),
         /// KSK định kỳ → combo (5)). Nguồn: Tự động lấy CLS theo cấu hình hoặc nút "+" chọn tay (THAY THẾ, không gộp).
         /// Xóa trống kết quả / không còn ai thực hiện / nạp bản ghi khác → trả combo về danh mục đầy đủ (RestoreExamLoginCombo).
@@ -183,6 +189,9 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
             {
                 WaitingManager.Show();
                 HisConfigCFG.LoadConfig();
+                ApplyDriverTabVisibility();
+                // Tab "Ksk định kỳ lái xe ô tô" (Mẫu 06 TT 25/2026) — thêm lúc chạy, TRƯỚC khi chọn tab mặc định.
+                InitTabProDriverM6Page();
                 this.currentLoginName = Inventec.UC.Login.Base.ClientTokenManagerStore.ClientTokenManager.GetLoginName();
                 this.isLoginAdmin = IsLoginAdmin(this.currentLoginName);
                 lap("Init");
@@ -214,6 +223,9 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
  // Tab "Hoi benh lam sang HCM" — dat ngay canh tab Kham lam sang HCM.
  InitInterviewHcmTab(); }
                 catch (Exception exHcm) { Inventec.Common.Logging.LogSystem.Error(exHcm); }
+                // vCong61141: Mau 02 sub-tabs of "Ksk duoi 18 tuoi" (portal SYT TP.HCM declared only).
+                try { InitM2Tabs(); }
+                catch (Exception exM2) { Inventec.Common.Logging.LogSystem.Error(exM2); }
                 lap("ClinicalExamHcm");
                 // Nhúng combo "Người khám" kết luận vào panel host (tab trên/dưới 18 tuổi).
                 InitConcluderComboForTabs();
@@ -225,6 +237,8 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                 SetTabDefault();
                 SetEnableControl();
                 lap("Concluder+TabDefault+Enable");
+                // vCong61141: mouse wheel must never change a radio selection (whole form, incl. controls added later).
+                HookRadioGroupNoWheel(this);
                 // Wire event cho checkbox tự động lấy kết quả (KHÔNG lưu/khôi phục trạng thái tích).
                 this.chkAutoTestIndex.CheckedChanged += new System.EventHandler(this.chkAutoTestIndex_CheckedChanged);
                 InitAutoClsSettingButtonIcon();
@@ -871,7 +885,7 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                     || currentKskOther != null
                     || currentKsKOccupational != null;
 
-                int tab = ResolveDefaultTab();
+                int tab = MapToVisibleDriverTab(ResolveDefaultTab());
                 if (tab >= 0 && tab < xtraTabControl1.TabPages.Count
                     && xtraTabControl1.SelectedTabPageIndex != tab)
                 {
@@ -913,8 +927,9 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                         txtKskContract.Text = dataKskContract.KSK_CONTRACT_CODE;
                     }
 
-                    // Avatar: ưu tiên TDL_PATIENT_AVATAR_URL trên HIS_SERVICE_REQ;
-                    // nếu trống thì lấy AVATAR_URL từ HIS_PATIENT; nếu vẫn trống thì dùng ảnh mặc định.
+                    // Avatar: ưu tiên AVATAR_URL trên HIS_PATIENT (ảnh mới nhất — chụp ảnh ở form này chỉ ghi vào
+                    // HIS_PATIENT, TDL_PATIENT_AVATAR_URL của y lệnh vẫn là ảnh lúc tiếp đón); HIS_PATIENT trống
+                    // thì lấy TDL_PATIENT_AVATAR_URL trên HIS_SERVICE_REQ; nếu vẫn trống thì dùng ảnh mặc định.
                     // TẢI NỀN (không chặn UI khi FSS chậm): hiện ảnh mặc định trước, có ảnh thì thay sau.
                     string pathLocal = GetPathDefault();
                     pictureEdit1.Image = Image.FromFile(pathLocal);
@@ -924,10 +939,10 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                     {
                         try
                         {
-                            string avatarUrl = avatarUrlHint;
+                            string avatarUrl = GetPatientAvatarUrl(avatarPatientId);
                             if (String.IsNullOrEmpty(avatarUrl))
                             {
-                                avatarUrl = GetPatientAvatarUrl(avatarPatientId);
+                                avatarUrl = avatarUrlHint;
                             }
                             if (String.IsNullOrEmpty(avatarUrl)) return;
                             System.IO.MemoryStream stream = Inventec.Fss.Client.FileDownload.GetFile(avatarUrl);
@@ -937,6 +952,8 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                             if (this.IsHandleCreated && !this.IsDisposed)
                                 this.BeginInvoke((System.Windows.Forms.MethodInvoker)(() =>
                                 {
+                                    // Đã chuyển sang y lệnh của bệnh nhân khác trong lúc tải thì bỏ ảnh này.
+                                    if (currentServiceReq == null || currentServiceReq.TDL_PATIENT_ID != avatarPatientId) return;
                                     pictureEdit1.Image = img;
                                 }));
                         }
@@ -1256,6 +1273,8 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                 //  - Đối tượng / Nguồn chi trả: bắt buộc ở tab trên 18, dưới 18 và trẻ em dưới 6 tuổi.
                 lastSaveSucceeded = false;
                 if (!ValidateRequiredBeforeSave()) return;
+                // vCong61141: Mau 02 format checks (R17), only on tab "Ksk duoi 18 tuoi".
+                if (!ValidateM2BeforeSave()) return;
                 bool success = false;
                 // R: tab ≥18 — vùng nào ĐÃ nhập Người khám mà THIẾU kết quả/phân loại thì chặn Lưu (nêu rõ vùng + người khám).
                 if (xtraTabControl1.SelectedTabPageIndex == 1)
@@ -1306,6 +1325,8 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                     sdo.KskUnderEighteen.HisDhst = HasDhstData(dhstUnderEightVal) ? dhstUnderEightVal : null;
                     sdo.KskUnderEighteen.HisKskUneiVatys = new System.Collections.Generic.List<HIS_KSK_UNEI_VATY>();
                     sdo.KskUnderEighteen.HisKskUneiVatys = GetUneiVaty();
+                    // vCong61141: Mau 02 values stored in the under-18 record itself (family history ids).
+                    ApplyM2ToUnderEighteen(sdo.KskUnderEighteen.HisKskUnderEighteen);
                     // Đối tượng + Nguồn chi trả (STUB DB — bật khi HIS_KSK_UNDER_EIGHTEEN có cột KSK_PATIENT_TYPES/KSK_PAY_SOURCE).
                     SaveAdminCombosUnderEighteen(sdo.KskUnderEighteen.HisKskUnderEighteen);
                 }
@@ -1354,6 +1375,27 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                     sdo.KskGeneral = new KskGeneralV2SDO();
                     sdo.KskGeneral.HisKskGeneral = BuildKskGeneralForMental();
                 }
+                else if (xtraTabControl1.SelectedTabPageIndex == TAB_PRO_DRIVER)
+                {
+                    // Ksk lai xe Mau 5 (TT 36/2024): du lieu kham HIS_KSK_PRO_DRIVER (KSK_FORM_TYPE = 5) + the luc
+                    // + 22 dong tien su -> nhanh KskProDriver; nguoi + ngay ket luan -> HIS_KSK_GENERAL
+                    if (!ValidateProDriverBeforeSave())
+                    {
+                        WaitingManager.Hide();
+                        return;
+                    }
+                    sdo.KskProDriver = BuildKskProDriverSdo();
+                    sdo.KskGeneral = new KskGeneralV2SDO();
+                    sdo.KskGeneral.HisKskGeneral = BuildKskGeneralForMental();
+                }
+                else if (xtraTabControl1.SelectedTabPageIndex == TAB_PRO_DRIVER_M6 && this.ucKskProDriverM6 != null)
+                {
+                    // Ksk dinh ky lai xe o to (Mau 06 TT 25/2026): giay -> HIS_KSK_PRO_DRIVER (KSK_FORM_TYPE = 6),
+                    // the luc -> HIS_DHST, 21 cau tien su -> HIS_PERIOD_DRIVER_DITY; nguoi + ngay ket luan -> HIS_KSK_GENERAL
+                    sdo.KskProDriver = BuildKskProDriverM6Sdo();
+                    sdo.KskGeneral = new KskGeneralV2SDO();
+                    sdo.KskGeneral.HisKskGeneral = BuildKskGeneralForMental();
+                }
                 // Kết luận theo bệnh (ICD-10) — UC chung → lưu vào HIS_KSK_GENERAL cho MỌI tab
                 int curTabIcd = xtraTabControl1.SelectedTabPageIndex;
                 if (dicIcdConclusionUc.ContainsKey(curTabIcd) && dicIcdConclusionUc[curTabIcd] != null)
@@ -1387,6 +1429,8 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                 ApplyConclusionTimeToKskGeneralSdo(sdo);
                 // Độ dài theo QĐ 2062 đo trên CHÍNH dữ liệu sắp gửi (bắt cả giá trị đổ bằng code: nhập Excel,
                 // thư viện văn bản, lấy sẵn từ y lệnh khám; mã ICD / Đối tượng ghép ";").
+                // BN Nam: không được có thông tin khám sản phụ khoa -> xóa trắng trên dữ liệu sắp gửi.
+                ClearObstetricDataForMale(sdo);
                 if (!ValidateQd2062LengthBeforePost(sdo)) return;
                 CommonParam param = new CommonParam();
                 Inventec.Common.Logging.LogSystem.Debug("INPUT DATA:__api/HisServiceReq/KskExecuteV2 " + Inventec.Common.Logging.LogUtil.TraceData(Inventec.Common.Logging.LogUtil.GetMemberName(() => sdo), sdo));
@@ -1402,8 +1446,17 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                     // Lưu tiếp bảng dữ liệu riêng của mẫu M4 — cần mã bản ghi KSK vừa trả về
                     // làm khóa liên kết nên phải chạy sau, không gộp vào cùng lệnh lưu trên.
                     SaveKskSytHcm(result.HisKskOverEighteen);
+                    // Tab Ksk lai xe Mau 5 / Mau 06 (chung bang HIS_KSK_PRO_DRIVER): giu ban ghi vua luu (co so giay)
+                    // + cap nhat du lieu tai san — tach theo KSK_FORM_TYPE de tab nay khong nhan nham giay cua tab kia.
+                    if (result.KskProDriver != null)
+                    {
+                        if (IsMau5(result.KskProDriver)) ApplyKskProDriverSaved(result.KskProDriver, sdo.KskProDriver);
+                        else ApplyKskProDriverM6Saved(result.KskProDriver, sdo.KskProDriver);
+                    }
                     if (result.HisKskPeriodDriver != null) currentKskPeriodDriver = result.HisKskPeriodDriver;
                     if (result.HisKskUnderEighteen != null) currentKskUnderEight = result.HisKskUnderEighteen;
+                    // vCong61141: then the Mau 02 record — needs the ID of the under-18 record just saved.
+                    SaveKskSytHcmM2(result.HisKskUnderEighteen);
                     if (result.HisKskOther != null) currentKskOther = result.HisKskOther;
                     if (result.KskOccupational != null) currentKsKOccupational = result.KskOccupational;
                     if (result.KskMental != null) currentKskMentalEf = result.KskMental; // tab Ksk tam than
@@ -1554,6 +1607,18 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                     if (currentServiceReq != null)
                         IsEnable = true;
                 }
+                else if (xtraTabControl1.SelectedTabPageIndex == TAB_PRO_DRIVER)
+                {
+                    // Ksk lai xe Mau 5: phieu in (Mps000524) dung tu cac o tren tab
+                    if (currentServiceReq != null)
+                        IsEnable = true;
+                }
+                else if (xtraTabControl1.SelectedTabPageIndex == TAB_PRO_DRIVER_M6)
+                {
+                    // Ksk dinh ky lai xe o to Mau 06 (Mps000525): dung tu du lieu da luu, chua luu thi tu form
+                    if (currentServiceReq != null)
+                        IsEnable = true;
+                }
                 btnPrint.Enabled = IsEnable;
             }
             catch (System.Exception ex)
@@ -1576,8 +1641,9 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                 }
                 else if (xtraTabControl1.SelectedTabPageIndex == 1)
                 {
+                    // HCMC portal record: elderly (Mẫu 4) -> Mps000523, other adult (Mẫu 3) -> Mps000526; otherwise the usual over-18 form
                     if (currentKskOverEight != null)
-                        PrintProcess(PRINT_TYPE.MPS000452);
+                        PrintProcess(IsElderlyM4Print() ? PRINT_TYPE.MPS000523 : IsAdultM3Print() ? PRINT_TYPE.MPS000526 : PRINT_TYPE.MPS000452);
                 }
                 else if (xtraTabControl1.SelectedTabPageIndex == 2)
                 {
@@ -1614,6 +1680,18 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                     // Ksk tam than: Giay kham suc khoe tam than (Mps000520)
                     if (currentServiceReq != null)
                         PrintProcess(PRINT_TYPE.MPS000520);
+                }
+                else if (xtraTabControl1.SelectedTabPageIndex == TAB_PRO_DRIVER)
+                {
+                    // Ksk lai xe Mau 5 TT 36/2024 (Mps000524)
+                    if (currentServiceReq != null)
+                        PrintProcess(PRINT_TYPE.MPS000524);
+                }
+                else if (xtraTabControl1.SelectedTabPageIndex == TAB_PRO_DRIVER_M6)
+                {
+                    // Ksk dinh ky lai xe o to: Giay KSK dinh ky nguoi hanh nghe lai xe o to - Mau 06 TT 25/2026 (Mps000525)
+                    if (currentServiceReq != null)
+                        PrintProcess(PRINT_TYPE.MPS000525);
                 }
             }
             catch (System.Exception ex)
@@ -1897,7 +1975,12 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                 if (isSuppressAutoTestIndexEvent) return;
                 if (chkAutoTestIndex.Checked)
                 {
-                    AutoGetTestIndexByGroup();
+                    // Tab Mau 06: ma tuy theo nhom chi so + bang noi chi so rieng (khong chay phan "theo dich vu"
+                    // cua tab tren 18 tuoi — o dich nam o tab do).
+                    if (xtraTabControl1.SelectedTabPageIndex == TAB_PRO_DRIVER_M6)
+                        AutoGetTestIndexProDriverM6();
+                    else
+                        AutoGetTestIndexByGroup();
                 }
             }
             catch (Exception ex)
@@ -1934,21 +2017,22 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                 //     Examiner = ô "Người khám" của mục; chỉ truyền khi dòng đó tick "Lấy người thực hiện" trong Thiết lập
                 //     (6 dòng nhóm máu chung ô (1) nên form Thiết lập chỉ cho tick 1 dòng). Mục 4 + KSK định kỳ không có
                 //     tùy chọn này: SourceCombo = combo Người khám của mục, nạp lại datasource = người thực hiện (bác sĩ tự chọn).
-                //     FillTarget = false (các ô 1b Sinh hóa máu + 1c XN máu khác): CHỈ lấy Người thực hiện, KHÔNG điền kết quả
-                //     (giữ nguyên giá trị trần do OpenTestIndexGroupHeadless điền ở (1) — tránh đè thành định dạng "dịch vụ: kết quả").
+                //     "Lấy người thực hiện" CHỈ thêm việc điền ô Người khám — mọi dòng (kể cả 1b Sinh hóa máu, 1c XN máu khác)
+                //     vẫn điền kết quả vào ô của mình (việc 63742: 1b không điền kết quả là sai).
+                //     ValueOnly = true (5 ô 1b, mỗi ô một chỉ số): chỉ điền "giá trị đơn vị", vd "5.6 mmol/L", không kèm tên chỉ số.
                 var autoClsTargets = new[]
                 {
-                    new { Key = frmAutoClsSetting.KEY_BLOOD,              Target = (DevExpress.XtraEditors.BaseEdit)txtTestBloodFormula2,    Examiner = (DevExpress.XtraEditors.GridLookUpEdit)cboTestBloodLoginName, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)null, FillTarget = true  }, // 1a. Công thức máu
-                    new { Key = frmAutoClsSetting.KEY_BLOOD_GLUCO,        Target = (DevExpress.XtraEditors.BaseEdit)txtTestBloodGluco2,      Examiner = (DevExpress.XtraEditors.GridLookUpEdit)cboTestBloodLoginName, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)null, FillTarget = false }, // 1b. Đường máu
-                    new { Key = frmAutoClsSetting.KEY_BLOOD_URE,          Target = (DevExpress.XtraEditors.BaseEdit)txtTestBloodUre2,        Examiner = (DevExpress.XtraEditors.GridLookUpEdit)cboTestBloodLoginName, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)null, FillTarget = false }, // 1b. Urê
-                    new { Key = frmAutoClsSetting.KEY_BLOOD_CREATININ,    Target = (DevExpress.XtraEditors.BaseEdit)txtTestBloodCreatinin2,  Examiner = (DevExpress.XtraEditors.GridLookUpEdit)cboTestBloodLoginName, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)null, FillTarget = false }, // 1b. Creatinin
-                    new { Key = frmAutoClsSetting.KEY_BLOOD_ASAT,         Target = (DevExpress.XtraEditors.BaseEdit)txtTestBloodAsat2,       Examiner = (DevExpress.XtraEditors.GridLookUpEdit)cboTestBloodLoginName, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)null, FillTarget = false }, // 1b. ASAT (GOT)
-                    new { Key = frmAutoClsSetting.KEY_BLOOD_ALAT,         Target = (DevExpress.XtraEditors.BaseEdit)txtTestBloodAlat2,       Examiner = (DevExpress.XtraEditors.GridLookUpEdit)cboTestBloodLoginName, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)null, FillTarget = false }, // 1b. ALAT (GPT)
-                    new { Key = frmAutoClsSetting.KEY_BLOOD_OTHER,        Target = (DevExpress.XtraEditors.BaseEdit)txtTestBloodOther2,      Examiner = (DevExpress.XtraEditors.GridLookUpEdit)null, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)null, FillTarget = false },                  // 1c. XN máu - Khác
-                    new { Key = frmAutoClsSetting.KEY_URINE,              Target = (DevExpress.XtraEditors.BaseEdit)txtTestUrineFormula2,    Examiner = (DevExpress.XtraEditors.GridLookUpEdit)cboTestUrineLoginName, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)null, FillTarget = true  }, // 2. XN nước tiểu
-                    new { Key = frmAutoClsSetting.KEY_DIIM,               Target = (DevExpress.XtraEditors.BaseEdit)txtResultDiim2,          Examiner = (DevExpress.XtraEditors.GridLookUpEdit)cboDiimLoginName2, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)null, FillTarget = true  },     // 3. CĐHA - Kết quả
-                    new { Key = frmAutoClsSetting.KEY_OTHER_PARACLINICAL, Target = (DevExpress.XtraEditors.BaseEdit)txtResultSubclinical2,   Examiner = (DevExpress.XtraEditors.GridLookUpEdit)null, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)cboExamSubclinicalLoginName2, FillTarget = true  },                  // 4. KQ khám CLS khác
-                    new { Key = frmAutoClsSetting.KEY_PERIODIC,           Target = (DevExpress.XtraEditors.BaseEdit)txtResultSubclinical2_2, Examiner = (DevExpress.XtraEditors.GridLookUpEdit)null, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)cboExamSubclinicalLoginName2_2, FillTarget = true  },                  // KSK định kỳ - Kết quả
+                    new { Key = frmAutoClsSetting.KEY_BLOOD,              Target = (DevExpress.XtraEditors.BaseEdit)txtTestBloodFormula2,    Examiner = (DevExpress.XtraEditors.GridLookUpEdit)cboTestBloodLoginName, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)null, ValueOnly = false }, // 1a. Công thức máu
+                    new { Key = frmAutoClsSetting.KEY_BLOOD_GLUCO,        Target = (DevExpress.XtraEditors.BaseEdit)txtTestBloodGluco2,      Examiner = (DevExpress.XtraEditors.GridLookUpEdit)cboTestBloodLoginName, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)null, ValueOnly = true  }, // 1b. Đường máu
+                    new { Key = frmAutoClsSetting.KEY_BLOOD_URE,          Target = (DevExpress.XtraEditors.BaseEdit)txtTestBloodUre2,        Examiner = (DevExpress.XtraEditors.GridLookUpEdit)cboTestBloodLoginName, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)null, ValueOnly = true  }, // 1b. Urê
+                    new { Key = frmAutoClsSetting.KEY_BLOOD_CREATININ,    Target = (DevExpress.XtraEditors.BaseEdit)txtTestBloodCreatinin2,  Examiner = (DevExpress.XtraEditors.GridLookUpEdit)cboTestBloodLoginName, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)null, ValueOnly = true  }, // 1b. Creatinin
+                    new { Key = frmAutoClsSetting.KEY_BLOOD_ASAT,         Target = (DevExpress.XtraEditors.BaseEdit)txtTestBloodAsat2,       Examiner = (DevExpress.XtraEditors.GridLookUpEdit)cboTestBloodLoginName, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)null, ValueOnly = true  }, // 1b. ASAT (GOT)
+                    new { Key = frmAutoClsSetting.KEY_BLOOD_ALAT,         Target = (DevExpress.XtraEditors.BaseEdit)txtTestBloodAlat2,       Examiner = (DevExpress.XtraEditors.GridLookUpEdit)cboTestBloodLoginName, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)null, ValueOnly = true  }, // 1b. ALAT (GPT)
+                    new { Key = frmAutoClsSetting.KEY_BLOOD_OTHER,        Target = (DevExpress.XtraEditors.BaseEdit)txtTestBloodOther2,      Examiner = (DevExpress.XtraEditors.GridLookUpEdit)null, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)null, ValueOnly = false },                  // 1c. XN máu - Khác
+                    new { Key = frmAutoClsSetting.KEY_URINE,              Target = (DevExpress.XtraEditors.BaseEdit)txtTestUrineFormula2,    Examiner = (DevExpress.XtraEditors.GridLookUpEdit)cboTestUrineLoginName, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)null, ValueOnly = false }, // 2. XN nước tiểu
+                    new { Key = frmAutoClsSetting.KEY_DIIM,               Target = (DevExpress.XtraEditors.BaseEdit)txtResultDiim2,          Examiner = (DevExpress.XtraEditors.GridLookUpEdit)cboDiimLoginName2, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)null, ValueOnly = false },     // 3. CĐHA - Kết quả
+                    new { Key = frmAutoClsSetting.KEY_OTHER_PARACLINICAL, Target = (DevExpress.XtraEditors.BaseEdit)txtResultSubclinical2,   Examiner = (DevExpress.XtraEditors.GridLookUpEdit)null, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)cboExamSubclinicalLoginName2, ValueOnly = false },                  // 4. KQ khám CLS khác
+                    new { Key = frmAutoClsSetting.KEY_PERIODIC,           Target = (DevExpress.XtraEditors.BaseEdit)txtResultSubclinical2_2, Examiner = (DevExpress.XtraEditors.GridLookUpEdit)null, SourceCombo = (DevExpress.XtraEditors.GridLookUpEdit)cboExamSubclinicalLoginName2_2, ValueOnly = false },                  // KSK định kỳ - Kết quả
                 };
                 foreach (var item in autoClsTargets)
                 {
@@ -1961,7 +2045,7 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                     bool narrowSource = item.SourceCombo != null
                         && GetAutoClsStateValue(states, frmAutoClsSetting.ExaminerStateKey(item.Key)) == "1";
                     List<string> executors = narrowSource ? new List<string>() : null;
-                    OpenClsByServiceIds(serviceIds, item.Target, takeExaminer ? item.Examiner : null, executors, item.FillTarget);
+                    OpenClsByServiceIds(serviceIds, item.Target, takeExaminer ? item.Examiner : null, executors, item.ValueOnly);
                     if (item.SourceCombo != null && !narrowSource)
                         RestoreExamLoginCombo(item.SourceCombo, item.Key);
                     else if (executors != null && !string.IsNullOrEmpty(serviceIds))
@@ -2176,8 +2260,9 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
         /// và đổ vào ô "Người khám" (chỉ khi kết quả đã điền được vào ô).
         /// <paramref name="collectExecutors"/> != null: truyền cờ WITH_EXECUTOR, gom TẤT CẢ người thực hiện vào list
         /// (mục 4 + KSK định kỳ → nạp lại datasource combo Người khám cho bác sĩ tự chọn).
+        /// <paramref name="valueOnly"/> = true: truyền cờ VALUE_ONLY, kết quả chỉ gồm "giá trị đơn vị" (ô 1b một chỉ số).
         /// </summary>
-        private void OpenClsByServiceIds(string serviceIds, DevExpress.XtraEditors.BaseEdit target, DevExpress.XtraEditors.GridLookUpEdit examiner = null, List<string> collectExecutors = null, bool fillTarget = true)
+        private void OpenClsByServiceIds(string serviceIds, DevExpress.XtraEditors.BaseEdit target, DevExpress.XtraEditors.GridLookUpEdit examiner = null, List<string> collectExecutors = null, bool valueOnly = false)
         {
             if (string.IsNullOrEmpty(serviceIds) || target == null) return;
             try
@@ -2218,14 +2303,17 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                         if (text == null || !target.Enabled) return;
                         string val = JoinResultBySemicolon(text);
                         if (string.IsNullOrEmpty(val)) return;
-                        // fillTarget = false (ô 1b Sinh hóa máu/1c): chỉ lấy Người thực hiện, KHÔNG đè ô kết quả
-                        // (giữ giá trị trần do OpenTestIndexGroupHeadless điền, tránh định dạng "dịch vụ: kết quả").
-                        if (fillTarget) target.Text = val;
+                        target.Text = val;
                     };
                     listArgs.Add(del);
                     listArgs.Add(serviceIds); // string -> ContentSubclinical chạy chế độ headless theo serviceIds
+                    List<string> flags = new List<string>();
                     if (examiner != null || collectExecutors != null)
-                        listArgs.Add(new List<string>() { CONTENT_SUBCLINICAL_ARG__WITH_EXECUTOR });
+                        flags.Add(CONTENT_SUBCLINICAL_ARG__WITH_EXECUTOR);
+                    if (valueOnly)
+                        flags.Add(CONTENT_SUBCLINICAL_ARG__VALUE_ONLY);
+                    if (flags.Count > 0)
+                        listArgs.Add(flags);
                     var extenceInstance = PluginInstance.GetPluginInstance(
                         HIS.Desktop.Utility.PluginInstance.GetModuleWithWorkingRoom(moduleData, this.currentModule.RoomId, this.currentModule.RoomTypeId), listArgs);
                     var contentForm = extenceInstance as System.Windows.Forms.Form;
@@ -2318,20 +2406,29 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                 // (Đường/Protein niệu nhóm 09/10 xử lý riêng ở DelegateAutoTestIndexGroup — gộp nhiều dòng vào memo XN nước tiểu.)
 
                 // ===== Chất gây nghiện: tab "KSK lái xe định kỳ" (index 3) & "KSK lái xe" (index 4) =====
-                case TestIndexGroupCode.MORPHIN: if (tab == 3) FillIfEmptyEnabled(txtMorphine, value); break;
-                case TestIndexGroupCode.HEROIN: if (tab == 3) FillIfEmptyEnabled(txtHeroin, value); break;
+                case TestIndexGroupCode.MORPHIN:
+                    if (tab == 3) FillIfEmptyEnabled(txtMorphine, value);
+                    else if (tab == TAB_PRO_DRIVER_M6) FillProDriverM6Test("TEST_MORPHIN", value);
+                    break;
+                case TestIndexGroupCode.HEROIN:
+                    if (tab == 3) FillIfEmptyEnabled(txtHeroin, value);
+                    else if (tab == TAB_PRO_DRIVER_M6) FillProDriverM6Test("TEST_HEROIN", value);
+                    break;
                 case TestIndexGroupCode.CODEIN:
-                    // Codein hiển thị ở ô gộp "Morphin/Heroin".
+                    // Codein hiển thị ở ô gộp "Morphin/Heroin" (tab lái xe cũ); Mẫu 06 có ô Codein riêng.
                     if (tab == 3) FillIfEmptyEnabled(txtMorphineHeroin4, value);
                     else if (tab == 4) FillIfEmptyEnabled(txtMorphineHeroin5, value);
+                    else if (tab == TAB_PRO_DRIVER_M6) FillProDriverM6Test("TEST_CODEIN", value);
                     break;
                 case TestIndexGroupCode.AMPHETAMIN:
                     if (tab == 3) FillIfEmptyEnabled(txtTestAmphetamin4, value);
                     else if (tab == 4) FillIfEmptyEnabled(txtAmphetamin5, value);
+                    else if (tab == TAB_PRO_DRIVER_M6) FillProDriverM6Test("TEST_AMPHETAMIN", value);
                     break;
                 case TestIndexGroupCode.MARIJUANA:
                     if (tab == 3) FillIfEmptyEnabled(txtTestMarijuna4, value);
                     else if (tab == 4) FillIfEmptyEnabled(txtTestMarijuna5, value);
+                    else if (tab == TAB_PRO_DRIVER_M6) FillProDriverM6Test("TEST_MARIJUANA", value);
                     break;
 
                 default:
@@ -2388,7 +2485,8 @@ namespace HIS.Desktop.Plugins.EnterKskInfomantionVer2.Run
                 int tab = xtraTabControl1.SelectedTabPageIndex;
                 // Tab trên 18 tuổi (1): vùng xét nghiệm đã tách vào sub-tab "Cận lâm sàng" (index 2)
                 // nên chỉ enable khi đang đứng ở sub-tab đó.
-                bool allow = ((tab == 1 && xtraTabControl2.SelectedTabPageIndex == 2) || tab == 3 || tab == 4);
+                bool allow = ((tab == 1 && xtraTabControl2.SelectedTabPageIndex == 2) || tab == 3 || tab == 4
+                    || (tab == TAB_PRO_DRIVER_M6 && this.ucKskProDriverM6 != null)); // Mau 06
 
                 // Bỏ tích khi đổi tab mà KHÔNG kích hoạt lấy dữ liệu.
                 isSuppressAutoTestIndexEvent = true;

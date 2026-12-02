@@ -348,6 +348,8 @@ namespace HIS.Desktop.Plugins.AssignService.AssignService
                 this.actionType = GlobalVariables.ActionAdd;
                 Resources.ResourceLanguageManager.LanguageResource = new ResourceManager("HIS.Desktop.Plugins.AssignService.Resources.Lang", typeof(HIS.Desktop.Plugins.AssignService.AssignService.frmAssignService).Assembly);
                 HisConfigCFG.LoadConfig();
+                //Cot Loai mau XN an mac dinh truoc khi ApplyRestoreLayout khoi phuc bo cuc da ghim (luc nay chua gan su kien tu luu layout).
+                this.grcSampleType.VisibleIndex = -1;
 
                 this.currentModule = module;
                 this.InitUC();
@@ -9955,7 +9957,8 @@ namespace HIS.Desktop.Plugins.AssignService.AssignService
                             var lstPatientSelect = this.patientSelectProcessor.GetSelectedRows(this.ucPatientSelect);
                             foreach (var item in lstPatientSelect)
                             {
-                                lst.Add(new HIS_TREATMENT() { TDL_TREATMENT_TYPE_ID = item.TDL_TREATMENT_TYPE_ID, TDL_PATIENT_NAME = item.TDL_PATIENT_NAME });
+                                //Viec 63227: gui kem ID ho so de cua so chon giuong tu dien giuong dang giu va khong tinh chinh nguoi benh
+                                lst.Add(new HIS_TREATMENT() { ID = item.TREATMENT_ID, TDL_TREATMENT_TYPE_ID = item.TDL_TREATMENT_TYPE_ID, TDL_PATIENT_NAME = item.TDL_PATIENT_NAME });
                             }
                         }
                         else
@@ -10697,6 +10700,7 @@ namespace HIS.Desktop.Plugins.AssignService.AssignService
                     adoqr.TransReqId = 0;
                     adoqr.DelegtePrint = this.serviceReqComboResultSDO != null ? (HIS.Desktop.Common.RefeshReference)IN_QR : null;
                     listArgs.Add(adoqr);
+                    AddSelectServiceQrArgs(listArgs);
                     LogSystem.Debug("_____Load module : HIS.Desktop.Plugins.CreateTransReqQR ; KEY: " + selectedConfig.KEY);
 
                     HIS.Desktop.ModuleExt.PluginInstanceBehavior.ShowModule("HIS.Desktop.Plugins.CreateTransReqQR", this.currentModule.RoomId, this.currentModule.RoomTypeId, listArgs);
@@ -10741,6 +10745,7 @@ namespace HIS.Desktop.Plugins.AssignService.AssignService
                                     adoqr.DelegtePrint = this.serviceReqComboResultSDO != null ? (HIS.Desktop.Common.RefeshReference)IN_QR : null;
                                     adoqr.BankName = key;
                                     listArgs.Add(adoqr);
+                                    AddSelectServiceQrArgs(listArgs);
                                     LogSystem.Debug("_____Load module : HIS.Desktop.Plugins.CreateTransReqQR ; KEY: " + selectedConfig.KEY);
 
                                     HIS.Desktop.ModuleExt.PluginInstanceBehavior.ShowModule("HIS.Desktop.Plugins.CreateTransReqQR", this.currentModule.RoomId, this.currentModule.RoomTypeId, listArgs);
@@ -10780,6 +10785,7 @@ namespace HIS.Desktop.Plugins.AssignService.AssignService
 
                             adoqr.BankName = key;
                             listArgs.Add(adoqr);
+                            AddSelectServiceQrArgs(listArgs);
                             LogSystem.Debug("_____Load module : HIS.Desktop.Plugins.CreateTransReqQR " + selectedConfig.KEY);
                             HIS.Desktop.ModuleExt.PluginInstanceBehavior.ShowModule("HIS.Desktop.Plugins.CreateTransReqQR", this.currentModule.RoomId, this.currentModule.RoomTypeId, listArgs);
 
