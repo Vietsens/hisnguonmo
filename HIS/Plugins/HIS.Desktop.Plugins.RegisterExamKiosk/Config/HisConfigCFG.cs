@@ -43,6 +43,7 @@ namespace HIS.Desktop.Plugins.RegisterExamKiosk.Config
         public const string ETHNIC_CODE__BASE = "EXE.ETHNIC_CODE_BASE";
         public const string CONFIG_KEY__IdentityNumberOption = "HIS.Desktop.Plugins.RegisterExamKiosk.IdentityNumberOption";
         public const string CONFIG_KEY__IsAllowRegisterMultiExam = "HIS.Desktop.Plugins.RegisterExamKiosk.IsAllowRegisterMultiExam";
+        public const string CONFIG_KEY__RoomCounterOption = "HIS.Desktop.Plugins.RegisterExamKiosk.RoomCounterOption";
 
         private const string CONFIG_KEY__USER_NAME = "MOS.VVN.USER_NAME";
         private const string CONFIG_KEY__KEY = "MOS.VVN.KEY";
@@ -156,6 +157,29 @@ namespace HIS.Desktop.Plugins.RegisterExamKiosk.Config
                 {
                     string value = HIS.Desktop.LocalStorage.HisConfig.HisConfigs.Get<string>(CONFIG_KEY__IsAllowRegisterMultiExam);
                     result = !String.IsNullOrWhiteSpace(value) && value.Trim() != "0";
+                }
+                catch (Exception ex)
+                {
+                    LogSystem.Warn(ex);
+                }
+                return result;
+            }
+        }
+
+        /// <summary>
+        /// vCong 63366 - Cach tinh cap so (X/Y) tren o phong kham.
+        /// 1: X = Dang xu ly + Hoan thanh, Y = tong luot chi dinh trong ngay (bo dem phong L_HIS_ROOM_COUNTER).
+        /// Trong/khac 1: nhu cu (X = chua ket thuc, Y = tong moi luot trong ngay).
+        /// </summary>
+        public static bool IsRoomCounterStartedOverTotal
+        {
+            get
+            {
+                bool result = false;
+                try
+                {
+                    string value = HIS.Desktop.LocalStorage.HisConfig.HisConfigs.Get<string>(CONFIG_KEY__RoomCounterOption);
+                    result = !String.IsNullOrWhiteSpace(value) && value.Trim() == "1";
                 }
                 catch (Exception ex)
                 {

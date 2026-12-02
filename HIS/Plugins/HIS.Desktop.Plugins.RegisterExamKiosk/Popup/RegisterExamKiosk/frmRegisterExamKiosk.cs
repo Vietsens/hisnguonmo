@@ -71,6 +71,8 @@ namespace HIS.Desktop.Plugins.RegisterExamKiosk.Popup.RegisterExamKiosk
         HisCardSDO hisCardPatientSdo;
         long requestRoomId;
         List<V_HIS_ROOM_COUNTER_1> listRoomCounter1;
+        List<L_HIS_ROOM_COUNTER> listRoomCounterL;//vCong 63366: bo dem phong khi bat cau hinh RoomCounterOption = 1
+        Dictionary<long, long> dicWaitCountByRoomL;//vCong 63366: so luot Cho xu ly theo phong (null = khong lay duoc)
         long treatmentId;
         List<V_HIS_SERVICE_ROOM> listServiceRoom;
         HIS.Desktop.Common.DelegateRefreshData setNull;
@@ -165,7 +167,10 @@ namespace HIS.Desktop.Plugins.RegisterExamKiosk.Popup.RegisterExamKiosk
                 LoadVisiblePrimaryPatientType();
                 LoadVisibleButton();
                 loadInfoKiosk();
-                getRoomCounter1();
+                if (HisConfigCFG.IsRoomCounterStartedOverTotal)
+                    getRoomCounterL();
+                else
+                    getRoomCounter1();
                 getServicePaty();
                 getServices();
                 SetDefaultControl();
@@ -630,6 +635,87 @@ namespace HIS.Desktop.Plugins.RegisterExamKiosk.Popup.RegisterExamKiosk
             }
         }
 
+        /// <summary>
+        /// vCong 63366: lay bo dem phong kham (tong luot trong ngay) cua chi nhanh hien tai + so luot Cho xu ly theo phong
+        /// </summary>
+        private void getRoomCounterL()
+        {
+            try
+            {
+                stopThread = true;
+                this.listRoomCounterL = new List<L_HIS_ROOM_COUNTER>();
+                this.dicWaitCountByRoomL = null;
+                CommonParam param = new CommonParam();
+                HisRoomCounterLViewFilter roomCounterFilter = new HisRoomCounterLViewFilter();
+                roomCounterFilter.IS_EXAM = true;
+                roomCounterFilter.BRANCH_ID = BranchDataWorker.GetCurrentBranchId();
+                this.listRoomCounterL = new BackendAdapter(param).Get<List<L_HIS_ROOM_COUNTER>>("api/HisRoom/GetCounterLView", ApiConsumers.MosConsumer, roomCounterFilter, param);
+                getWaitCountByRoomL(param.Now);
+                stopThread = false;
+                ResetLoopCount();
+            }
+            catch (Exception ex)
+            {
+                stopThread = false;
+                ResetLoopCount();
+                Inventec.Common.Logging.LogSystem.Warn(ex);
+            }
+        }
+
+        /// <summary>
+        /// vCong 63366: dem so luot Cho xu ly trong ngay theo phong, cung pham vi voi bo dem phong
+        /// (bo y lenh da xoa, khong thuc hien, don thuoc/mau, giuong, suat an).
+        /// Khong dung so "chua bat dau" cua bo dem vi luot ket thuc thang tu Cho khong duoc ghi gio bat dau.
+        /// </summary>
+        private void getWaitCountByRoomL(long serverNow)
+        {
+            this.dicWaitCountByRoomL = null;
+            try
+            {
+                if (this.listRoomCounterL == null || this.listRoomCounterL.Count == 0)
+                    return;
+
+                List<long> roomIds = this.listRoomCounterL.Where(o => o.IS_USE_KIOSK == IMSys.DbConfig.HIS_RS.COMMON.IS_ACTIVE__TRUE).Select(o => o.ROOM_ID).Distinct().ToList();
+                if (roomIds.Count == 0)
+                    return;
+
+                //ngay chi dinh theo gio server (bo dem phong tinh theo SYSDATE), mat ket noi moi dung gio may
+                long today = serverNow > 0
+                    ? (serverNow / 1000000) * 1000000
+                    : Inventec.Common.TypeConvert.Parse.ToInt64(DateTime.Now.ToString("yyyyMMdd") + "000000");
+
+                CommonParam param = new CommonParam();
+                HisServiceReqFilter filter = new HisServiceReqFilter();
+                filter.EXECUTE_ROOM_IDs = roomIds;
+                filter.INTRUCTION_DATE__EQUAL = today;
+                filter.SERVICE_REQ_STT_ID = IMSys.DbConfig.HIS_RS.HIS_SERVICE_REQ_STT.ID__CXL;
+                filter.HAS_EXECUTE = true;
+                filter.NOT_IN_SERVICE_REQ_TYPE_IDs = new List<long> {
+                    IMSys.DbConfig.HIS_RS.HIS_SERVICE_REQ_TYPE.ID__DONK,
+                    IMSys.DbConfig.HIS_RS.HIS_SERVICE_REQ_TYPE.ID__G,
+                    IMSys.DbConfig.HIS_RS.HIS_SERVICE_REQ_TYPE.ID__DONTT,
+                    IMSys.DbConfig.HIS_RS.HIS_SERVICE_REQ_TYPE.ID__DONDT,
+                    IMSys.DbConfig.HIS_RS.HIS_SERVICE_REQ_TYPE.ID__DONM,
+                    IMSys.DbConfig.HIS_RS.HIS_SERVICE_REQ_TYPE.ID__AN };
+                filter.ColumnParams = new List<string> { "ID", "EXECUTE_ROOM_ID" };
+                var waitReqs = new BackendAdapter(param).Get<List<HIS_SERVICE_REQ>>("api/HisServiceReq/GetDynamic", ApiConsumers.MosConsumer, filter, param);
+                if (waitReqs != null)
+                {
+                    this.dicWaitCountByRoomL = waitReqs.GroupBy(o => o.EXECUTE_ROOM_ID).ToDictionary(g => g.Key, g => (long)g.Count());
+                }
+                else if (!param.HasException && (param.Messages == null || param.Messages.Count == 0))
+                {
+                    //goi thanh cong nhung khong co luot nao dang cho
+                    this.dicWaitCountByRoomL = new Dictionary<long, long>();
+                }
+            }
+            catch (Exception ex)
+            {
+                this.dicWaitCountByRoomL = null;
+                Inventec.Common.Logging.LogSystem.Warn(ex);
+            }
+        }
+
         private void loadInfoPatient(HisCardSDO data)
         {
             try
@@ -717,7 +803,28 @@ namespace HIS.Desktop.Plugins.RegisterExamKiosk.Popup.RegisterExamKiosk
                             getService(item, hisCardPatientSdo, ref listSerrvice);
                             string AMOUNT = "";
                             string TOTAL = "";
-                            if (listRoomCounter1 != null && listRoomCounter1.Count > 0)
+                            if (HisConfigCFG.IsRoomCounterStartedOverTotal)
+                            {
+                                //vCong 63366: X = Dang xu ly + Hoan thanh (tong - Cho xu ly), Y = tong luot chi dinh trong ngay
+                                var counterL = listRoomCounterL != null ? listRoomCounterL.FirstOrDefault(o => o.ROOM_ID == item.ROOM_ID) : null;
+                                if (counterL != null)
+                                {
+                                    long totalToday = (long)(counterL.TOTAL_TODAY_SERVICE_REQ ?? 0);
+                                    long totalWaiting = 0;
+                                    if (dicWaitCountByRoomL != null)
+                                    {
+                                        dicWaitCountByRoomL.TryGetValue(item.ROOM_ID, out totalWaiting);
+                                    }
+                                    else
+                                    {
+                                        //khong lay duoc so Cho xu ly => tam dung so chua bat dau cua bo dem
+                                        totalWaiting = (long)(counterL.TOTAL_NEW_SERVICE_REQ ?? 0);
+                                    }
+                                    AMOUNT = Math.Max(totalToday - totalWaiting, 0).ToString();
+                                    TOTAL = totalToday.ToString();
+                                }
+                            }
+                            else if (listRoomCounter1 != null && listRoomCounter1.Count > 0)
                             {
                                 var count = listRoomCounter1.FirstOrDefault(o => o.ID == item.ROOM_ID);
                                 AMOUNT = ((long)(count.TOTAL_OPEN_TODAY ?? 0)).ToString();
