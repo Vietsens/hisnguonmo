@@ -33,6 +33,11 @@ namespace HIS.UC.AddressCombo
 {
     public partial class UCAddressCombo : UserControlBase
     {
+        /// <summary>
+        /// Dữ liệu địa chỉ của lần SetValue gần nhất (dùng để giữ Tỉnh/Huyện/Xã lấy từ thẻ BHYT/CCCD)
+        /// </summary>
+        private UCAddressADO lastSetValueData;
+
         public bool IsNotCheckToggleAddress { get; private set; }
 
         public void SetValue(UCAddressADO data)
@@ -40,6 +45,9 @@ namespace HIS.UC.AddressCombo
             try
             {
                 Inventec.Common.Logging.LogSystem.Debug("UCAddressADO: SetValue___" + Inventec.Common.Logging.LogUtil.TraceData(Inventec.Common.Logging.LogUtil.GetMemberName(() => data), data));
+                //VHHT-176: hồ sơ BN cũ chỉ có chữ địa chỉ, không có Tỉnh/Huyện/Xã -> không xóa Tỉnh/Xã vừa lấy từ thẻ BHYT/CCCD
+                data = this.KeepAdministrativeUnitOfPreviousData(data, this.lastSetValueData);
+                this.lastSetValueData = data;
                 #region ---refesh ---
                 ClearDataAddress();
                 this.txtPhone.Text = "";
@@ -162,11 +170,72 @@ namespace HIS.UC.AddressCombo
             }
         }
 
+        private UCAddressADO KeepAdministrativeUnitOfPreviousData(UCAddressADO data, UCAddressADO previousData)
+        {
+            UCAddressADO result = data;
+            try
+            {
+                if (data == null || previousData == null)
+                    return result;
+                if (HasAdministrativeUnit(data) || !HasAdministrativeUnit(previousData))
+                    return result;
+                if (String.IsNullOrWhiteSpace(previousData.Address))
+                    return result;
+                //Chỉ giữ khi chữ địa chỉ mới nằm trong địa chỉ vừa gán (cùng một BN) để không mang địa chỉ BN trước sang BN sau
+                string newAddress = (data.Address ?? "").Trim().ToLower();
+                if (String.IsNullOrEmpty(newAddress) || !previousData.Address.Trim().ToLower().Contains(newAddress))
+                    return result;
+
+                result = new UCAddressADO();
+                result.Province_Code = previousData.Province_Code;
+                result.Province_Name = previousData.Province_Name;
+                result.District_Code = previousData.District_Code;
+                result.District_Name = previousData.District_Name;
+                result.Commune_Code = previousData.Commune_Code;
+                result.Commune_Name = previousData.Commune_Name;
+                result.IsNoDistrict = previousData.IsNoDistrict;
+                result.Address = previousData.Address;
+                result.Phone = !String.IsNullOrWhiteSpace(data.Phone) ? data.Phone : previousData.Phone;
+                result.PatientId = data.PatientId;
+                result._FocusNextUserControl = data._FocusNextUserControl;
+                Inventec.Common.Logging.LogSystem.Debug("UCAddressADO: Du lieu moi khong co Tinh/Huyen/Xa -> giu Tinh/Huyen/Xa va dia chi cua lan gan truoc");
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Warn(ex);
+                result = data;
+            }
+            return result;
+        }
+
+        private bool HasAdministrativeUnit(UCAddressADO data)
+        {
+            return !String.IsNullOrWhiteSpace(data.Province_Code) || !String.IsNullOrWhiteSpace(data.Province_Name)
+                || !String.IsNullOrWhiteSpace(data.District_Code) || !String.IsNullOrWhiteSpace(data.District_Name)
+                || !String.IsNullOrWhiteSpace(data.Commune_Code) || !String.IsNullOrWhiteSpace(data.Commune_Name);
+        }
+
+        private string NormalizeProvinceName(string provinceName)
+        {
+            return (provinceName ?? "").ToLower().Replace("thành phố", "").Replace("tỉnh", "").Trim();
+        }
+
         private void SetValueNew(UCAddressADO data)
         {
             try
             {
-                var province = ((List<SDA.EFMODEL.DataModels.V_SDA_PROVINCE>)cboProvince.Properties.DataSource).FirstOrDefault(o => o.PROVINCE_NAME == data.Province_Name || o.PROVINCE_NAME.ToLower().Replace("thành phố", "").Replace("tỉnh", "").Trim() == data.Province_Name.ToLower().Replace("thành phố", "").Replace("tỉnh", "").Trim());
+                var provinceSource = cboProvince.Properties.DataSource as List<SDA.EFMODEL.DataModels.V_SDA_PROVINCE>;
+                SDA.EFMODEL.DataModels.V_SDA_PROVINCE province = null;
+                //VHHT-176: hồ sơ BN cũ không có tên tỉnh (Province_Name = null) -> không so khớp theo tên để tránh NullReferenceException
+                if (provinceSource != null && !String.IsNullOrWhiteSpace(data.Province_Name))
+                {
+                    string provinceName = NormalizeProvinceName(data.Province_Name);
+                    province = provinceSource.FirstOrDefault(o => o.PROVINCE_NAME == data.Province_Name || NormalizeProvinceName(o.PROVINCE_NAME) == provinceName);
+                }
+                if (provinceSource != null && province == null && !String.IsNullOrWhiteSpace(data.Province_Code))
+                {
+                    province = provinceSource.FirstOrDefault(o => o.PROVINCE_CODE == data.Province_Code);
+                }
                 if (province != null)
                 {
                     this.txtProvinceCode.Text = province.PROVINCE_CODE;
@@ -258,6 +327,7 @@ namespace HIS.UC.AddressCombo
             try
             {
                 UCAddressADO dataRefresh = new ADO.UCAddressADO();
+                this.lastSetValueData = null;
                 ClearDataAddress();
                 this.isPatientBHYT = false;
                 this.txtPhone.Text = "";
