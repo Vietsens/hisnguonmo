@@ -231,9 +231,25 @@ namespace HIS.Desktop.Plugins.ServiceExecute
                 this.isReadResult = isReadResult;
                 Resources.ResourceLanguageManager.InitResourceLanguageManager();
                 InitUcWord();
+                ApplyGroupExpandedByConfig();
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Error(ex);
+            }
+        }
 
+        /// <summary>
+        /// Expand/collapse image and patient-info groups by config.
+        /// Called in constructor, and again after ResultLayoutV2 restore (the layout file overrides Expanded).
+        /// </summary>
+        private void ApplyGroupExpandedByConfig()
+        {
+            try
+            {
                 if (HIS.Desktop.LocalStorage.HisConfig.HisConfigs.Get<string>(ServiceExecuteCFG.ShowImageCFG) == "1" &&
-                    serviceReq.SERVICE_REQ_TYPE_ID == IMSys.DbConfig.HIS_RS.HIS_SERVICE_REQ_TYPE.ID__CDHA)
+                    this.ServiceReqConstruct != null &&
+                    this.ServiceReqConstruct.SERVICE_REQ_TYPE_ID == IMSys.DbConfig.HIS_RS.HIS_SERVICE_REQ_TYPE.ID__CDHA)
                 {
                     lcgImage.Expanded = false;
                 }
@@ -254,7 +270,7 @@ namespace HIS.Desktop.Plugins.ServiceExecute
             }
             catch (Exception ex)
             {
-                Inventec.Common.Logging.LogSystem.Error(ex);
+                Inventec.Common.Logging.LogSystem.Warn(ex);
             }
         }
 
@@ -292,7 +308,10 @@ namespace HIS.Desktop.Plugins.ServiceExecute
         {
             try
             {
-                Inventec.Common.Logging.LogSystem.Debug("UCServiceExecute_Load.1"); 
+                Inventec.Common.Logging.LogSystem.Debug("UCServiceExecute_Load.1");
+                // Restore V2 layout here, NOT in the constructor: restoring there fired Load
+                // before InitResourceLanguageManager ran, so every caption came back null.
+                this.InitResultLayoutV2();
                 if (!Directory.Exists(FolderSaveImage))
                     Directory.CreateDirectory(FolderSaveImage);
 
@@ -355,6 +374,7 @@ namespace HIS.Desktop.Plugins.ServiceExecute
                 StartTimer(moduleData.ModuleLink, "timer1");
                 RegisterTimer(moduleData.ModuleLink, "timerDoubleClick", timerDoubleClick.Interval, timerDoubleClick_Tick);
                 DisableFinishConfig();
+                this.ApplyResultLayoutV2Captions();
                 Inventec.Common.Logging.LogSystem.Debug("UCServiceExecute_Load.11");
             }
             catch (Exception ex)
@@ -1041,9 +1061,14 @@ namespace HIS.Desktop.Plugins.ServiceExecute
                 this.btnSave.Text = Resources.ResourceLanguageManager.GetValue("UCServiceExecute.btnSave.Text");
                 this.btnFinish.Text = Resources.ResourceLanguageManager.GetValue("UCServiceExecute.btnFinish.Text");
                 this.btnPrint.Text = Resources.ResourceLanguageManager.GetValue("UCServiceExecute.btnPrint.Text");
-                this.tileViewItemElement1.Text = Resources.ResourceLanguageManager.GetValue("tileViewItemElement1.Text");
-                this.tileViewItemElement2.Text = Resources.ResourceLanguageManager.GetValue("tileViewItemElement2.Text");
-                this.tileViewItemElement3.Text = Resources.ResourceLanguageManager.GetValue("tileViewItemElement3.Text");
+                // Designer creates these as locals in InitializeComponent, so the fields stay null:
+                // guard to avoid NullReferenceException skipping every caption below.
+                if (this.tileViewItemElement1 != null)
+                    this.tileViewItemElement1.Text = Resources.ResourceLanguageManager.GetValue("tileViewItemElement1.Text");
+                if (this.tileViewItemElement2 != null)
+                    this.tileViewItemElement2.Text = Resources.ResourceLanguageManager.GetValue("tileViewItemElement2.Text");
+                if (this.tileViewItemElement3 != null)
+                    this.tileViewItemElement3.Text = Resources.ResourceLanguageManager.GetValue("tileViewItemElement3.Text");
                 this.tileViewIsChecked.Caption = Resources.ResourceLanguageManager.GetValue("UCServiceExecute.tileViewIsChecked.Caption");
                 this.Checked.Caption = Resources.ResourceLanguageManager.GetValue("UCServiceExecute.Checked.Caption");
                 this.gridColumnImage.Caption = Resources.ResourceLanguageManager.GetValue("UCServiceExecute.gridColumnImage.Caption");

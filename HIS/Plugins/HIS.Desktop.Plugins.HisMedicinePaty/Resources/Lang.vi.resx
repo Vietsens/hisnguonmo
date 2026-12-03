@@ -327,4 +327,7 @@
   <data name="frmHisMedicinePaty.Text" xml:space="preserve">
     <value>Danh mục</value>
   </data>
+  <data name="frmHisMedicinePaty.lciPriceAfterVat.Text" xml:space="preserve">
+    <value>Giá sau VAT:</value>
+  </data>
 </root>
