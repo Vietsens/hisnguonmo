@@ -2099,7 +2099,7 @@ namespace HIS.Desktop.Plugins.TransactionList
                 {
                     reqRoomId = room.ROOM_ID;
                 }
-                ExpMestRestoreStockWorker.RestoreAfterCancelInvoice(this, expMestCodes, reqRoomId);
+                ExpMestRestoreStockWorker.RestoreAfterCancelInvoice(this, expMestCodes, reqRoomId, transaction.TRANSACTION_CODE);//60759: ly do kem ma giao dich
             }
             catch (Exception ex)
             {

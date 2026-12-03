@@ -1018,6 +1018,10 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
 
                         //60759: ly do huy phieu cua thang da qua, hoi 1 lan dung cho ca loat
                         string pastMonthReason = null;
+                        //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung ca loat, khong phai loi
+                        bool pastMonthCanceled = false;
+                        //60759: so phieu da xu ly xong (thanh cong hoac loi that) truoc khi nguoi dung bam Huy bo
+                        int processedCount = 0;
                         foreach (var item in lstExpMestIDs)
                         {
                             bool resultExport = false;
@@ -1031,6 +1035,15 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
                             {
                                 HuyThucXuatPrescription(item, ref resultExport, ref paramrResult, ref pastMonthReason);
                             }
+                            //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung han ca loat: khong gui cac phieu con lai,
+                            //khong tinh phieu nay la da xu ly hay loi
+                            if (PastMonthCancelReason.IsCanceled(paramrResult))
+                            {
+                                pastMonthCanceled = true;
+                                SetStatusDocProcess();
+                                break;
+                            }
+                            processedCount++;
 
                             success = success & resultExport;
                             if (paramrResult.Messages != null && paramrResult.Messages.Count > 0)
@@ -1089,14 +1102,19 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
                         }
 
                         #region Show message
-                        if (success)
+                        //60759: bam Huy bo ngay tu phieu dau tien (chua phieu nao duoc xu ly) thi khong co gi de bao -> khong hien thong bao.
+                        //Da co phieu xu ly truoc do thi van bao ket qua cua cac phieu do nhu binh thuong
+                        if (!pastMonthCanceled || processedCount > 0)
                         {
-                            Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
-                        }
-                        else
-                        {
-                            string Error = String.Join(",", param.Messages.ToList());
-                            Inventec.Desktop.Common.Message.MessageManager.Show(String.Join(",", Error));
+                            if (success)
+                            {
+                                Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                            }
+                            else
+                            {
+                                string Error = String.Join(",", param.Messages.ToList());
+                                Inventec.Desktop.Common.Message.MessageManager.Show(String.Join(",", Error));
+                            }
                         }
                         #endregion
 
@@ -1239,6 +1257,10 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
 
                         //60759: ly do huy phieu cua thang da qua, hoi 1 lan dung cho ca loat
                         string pastMonthReason = null;
+                        //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung ca loat, khong phai loi
+                        bool pastMonthCanceled = false;
+                        //60759: so phieu da xu ly xong (thanh cong hoac loi that) truoc khi nguoi dung bam Huy bo
+                        int processedCount = 0;
                         foreach (var item in lstExpMestIDs)
                         {
                             bool resultExport = false;
@@ -1252,6 +1274,15 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
                             {
                                 HuyDuyetPrescription(item, ref resultExport, ref paramrResult, ref pastMonthReason);
                             }
+                            //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung han ca loat: khong gui cac phieu con lai,
+                            //khong tinh phieu nay la da xu ly hay loi
+                            if (PastMonthCancelReason.IsCanceled(paramrResult))
+                            {
+                                pastMonthCanceled = true;
+                                SetStatusDocProcess();
+                                break;
+                            }
+                            processedCount++;
                             success = success & resultExport;
                             if (paramrResult.Messages != null && paramrResult.Messages.Count > 0)
                             {
@@ -1307,14 +1338,19 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
                         }
 
                         #region Show message
-                        if (success)
+                        //60759: bam Huy bo ngay tu phieu dau tien (chua phieu nao duoc xu ly) thi khong co gi de bao -> khong hien thong bao.
+                        //Da co phieu xu ly truoc do thi van bao ket qua cua cac phieu do nhu binh thuong
+                        if (!pastMonthCanceled || processedCount > 0)
                         {
-                            Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
-                        }
-                        else
-                        {
-                            string Error = String.Join(",", param.Messages.ToList());
-                            Inventec.Desktop.Common.Message.MessageManager.Show(String.Join(",", Error));
+                            if (success)
+                            {
+                                Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                            }
+                            else
+                            {
+                                string Error = String.Join(",", param.Messages.ToList());
+                                Inventec.Desktop.Common.Message.MessageManager.Show(String.Join(",", Error));
+                            }
                         }
                         #endregion
 

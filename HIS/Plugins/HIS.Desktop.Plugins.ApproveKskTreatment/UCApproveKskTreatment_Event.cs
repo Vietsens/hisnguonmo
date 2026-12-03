@@ -262,7 +262,11 @@ namespace HIS.Desktop.Plugins.ApproveKskTreatment
                 }
                 WaitingManager.Hide();
                 #region Show message
-                Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                //60759: bam Huy bo o hop nhap ly do -> dung im lang, khong bao "Xu ly that bai"
+                if (!PastMonthCancelReason.IsCanceled(param))
+                {
+                    Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                }
                 #endregion
 
                 #region Process has exception
@@ -312,7 +316,11 @@ namespace HIS.Desktop.Plugins.ApproveKskTreatment
                     }
                     WaitingManager.Hide();
                     #region Show message
-                    Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                    //60759: bam Huy bo o hop nhap ly do -> dung im lang, khong bao "Xu ly that bai"
+                    if (!PastMonthCancelReason.IsCanceled(param))
+                    {
+                        Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                    }
                     #endregion
 
                     #region Process has exception
