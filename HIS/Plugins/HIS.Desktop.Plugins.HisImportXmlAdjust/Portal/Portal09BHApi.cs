@@ -141,7 +141,9 @@ namespace HIS.Desktop.Plugins.HisImportXmlAdjust.Portal
                     client.DefaultRequestHeaders.Accept.Clear();
                     client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-                    var bodyObj = new { username = username, password = password, maCSKCB = maCsKCB ?? "" };
+                    // Cổng thật (egw.baohiemxahoi.gov.vn) chỉ nhận mật khẩu đã băm MD5 như luồng gửi XML130;
+                    // gửi mật khẩu thô (theo tài liệu môi trường Đào tạo) → cổng trả maKetQua=401 (vCong 63682)
+                    var bodyObj = new { username = username, password = ConvertStringToMD5(password), maCSKCB = maCsKCB ?? "" };
                     var content = new StringContent(JsonConvert.SerializeObject(bodyObj), Encoding.UTF8, "application/json");
 
                     LogSystem.Info(string.Format("[DAY_CONG_09BH] TOKEN REQUEST -> URL={0}{1} | username={2} | maCSKCB={3}",
