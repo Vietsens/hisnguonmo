@@ -159,7 +159,7 @@ namespace HIS.Desktop.Plugins.ImpMestCreate
                     this.gridColumn_ServicePaty_ExpPrice.DisplayFormat.FormatString = "#,########0." + AddStringByConfig(HIS.Desktop.LocalStorage.ConfigApplication.ConfigApplications.NumberSeperator);
                 }
                 this.gridColumn_ServicePaty_ExpPrice.DisplayFormat.FormatType = DevExpress.Utils.FormatType.Custom;
-                this.gridColumn_PercentProfit.DisplayFormat.FormatString = "#,##0." + AddStringByConfig(HIS.Desktop.LocalStorage.ConfigApplication.ConfigApplications.NumberSeperator);
+                this.gridColumn_PercentProfit.DisplayFormat.FormatString = "#,##0.00";
                 this.gridColumn_PercentProfit.DisplayFormat.FormatType = DevExpress.Utils.FormatType.Custom;
                 this.gridColumn_ServicePaty_PriceAndVat.DisplayFormat.FormatString = "#,##0." + AddStringByConfig(HIS.Desktop.LocalStorage.ConfigApplication.ConfigApplications.NumberSeperator);
                 this.gridColumn_ServicePaty_PriceAndVat.DisplayFormat.FormatType = DevExpress.Utils.FormatType.Custom;
