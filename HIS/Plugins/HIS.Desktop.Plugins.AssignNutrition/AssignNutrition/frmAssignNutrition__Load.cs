@@ -96,6 +96,13 @@ namespace HIS.Desktop.Plugins.AssignNutrition.AssignNutrition
 				if (this.treatmentBedRoomLViewFilterInput != null)
 				{
 					treatFilter.IS_IN_ROOM = this.treatmentBedRoomLViewFilterInput.IS_IN_ROOM;
+					// [HTBC-175] Buồng bệnh lọc "BN vào trong khoảng" (trạng thái Tất cả) thì IS_IN_ROOM = null:
+					// phải chặn theo thời gian vào buồng như màn Buồng bệnh, nếu không query quét toàn bộ lịch sử buồng
+					// (rỗng/timeout) -> lưới BN trống -> không chọn được BN -> "Thiếu trường thông tin bắt buộc".
+					// HisTreatmentBedRoomViewFilter không có ADD_TIME_FROM: chặn dưới bằng REMOVE_TIME_FROM, lọc lại ADD_TIME ở client.
+					treatFilter.ADD_TIME_TO = this.treatmentBedRoomLViewFilterInput.ADD_TIME_TO;
+					treatFilter.REMOVE_TIME_FROM = this.treatmentBedRoomLViewFilterInput.ADD_TIME_FROM;
+					treatFilter.IS_PAUSE = this.treatmentBedRoomLViewFilterInput.IS_PAUSE;
 				}
 				else
 				{
@@ -115,6 +122,10 @@ namespace HIS.Desktop.Plugins.AssignNutrition.AssignNutrition
 				}
 				var rs = await new Inventec.Common.Adapter.BackendAdapter(paramCommon).GetAsync<List<V_HIS_TREATMENT_BED_ROOM>>(HisRequestUriStore.HIS_TREATMENT_BED_ROOM_GETVIEW, ApiConsumers.MosConsumer, treatFilter, paramCommon);
 				List<int> indexRow = new List<int>();
+				if (rs != null && rs.Count > 0 && this.treatmentBedRoomLViewFilterInput != null && this.treatmentBedRoomLViewFilterInput.ADD_TIME_FROM.HasValue)
+				{
+					rs = rs.Where(o => o.ADD_TIME >= this.treatmentBedRoomLViewFilterInput.ADD_TIME_FROM.Value).ToList();
+				}
 				if (rs != null && rs.Count > 0)
 				{
 					if (!HisConfigCFG.IsChooseRoomGroupRoomOption)
@@ -128,6 +139,7 @@ namespace HIS.Desktop.Plugins.AssignNutrition.AssignNutrition
 					}
 				}
 
+				this.AddCurrentTreatmentIfMissing(treatFilter.BED_ROOM_ID, bedRoomId);
 				rowCount = (ListTreatmentBedRooms == null ? 0 : ListTreatmentBedRooms.Count);
 				if (this.isInitForm)
 				{
@@ -187,6 +199,38 @@ namespace HIS.Desktop.Plugins.AssignNutrition.AssignNutrition
 			{
 				WaitingManager.Hide();
 				Inventec.Common.Logging.LogSystem.Error(ex);
+			}
+		}
+
+		/// <summary>
+		/// [HTBC-175] BN mở form (treatmentId) không có trong danh sách vừa tải (đã chuyển khoa/ra khỏi buồng,
+		/// hoặc ngoài khoảng lọc) thì lấy riêng dòng buồng bệnh của BN đó chèn lên đầu để vẫn chọn và chỉ định được,
+		/// giống kê đơn thuốc từ Buồng bệnh.
+		/// </summary>
+		private void AddCurrentTreatmentIfMissing(long? bedRoomIdFilter, long currentBedRoomId)
+		{
+			try
+			{
+				if (this.treatmentId <= 0)
+					return;
+				if (this.ListTreatmentBedRooms != null && this.ListTreatmentBedRooms.Any(o => o.TREATMENT_ID == this.treatmentId))
+					return;
+				CommonParam param = new CommonParam();
+				MOS.Filter.HisTreatmentBedRoomViewFilter filter = new MOS.Filter.HisTreatmentBedRoomViewFilter();
+				filter.TREATMENT_ID = this.treatmentId;
+				filter.BED_ROOM_ID = bedRoomIdFilter;
+				var rs = new Inventec.Common.Adapter.BackendAdapter(param).Get<List<V_HIS_TREATMENT_BED_ROOM>>(HisRequestUriStore.HIS_TREATMENT_BED_ROOM_GETVIEW, ApiConsumers.MosConsumer, filter, param);
+				if (rs == null || rs.Count == 0)
+					return;
+				var row = rs.OrderByDescending(o => o.BED_ROOM_ID == currentBedRoomId).ThenByDescending(o => o.ADD_TIME).First();
+				if (this.ListTreatmentBedRooms == null)
+					this.ListTreatmentBedRooms = new List<V_HIS_TREATMENT_BED_ROOM>();
+				this.ListTreatmentBedRooms.Insert(0, row);
+				Inventec.Common.Logging.LogSystem.Debug("AddCurrentTreatmentIfMissing: TREATMENT_ID=" + this.treatmentId + " BED_ROOM_ID=" + row.BED_ROOM_ID + " ADD_TIME=" + row.ADD_TIME + " REMOVE_TIME=" + row.REMOVE_TIME);
+			}
+			catch (Exception ex)
+			{
+				Inventec.Common.Logging.LogSystem.Warn(ex);
 			}
 		}
 
