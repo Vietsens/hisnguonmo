@@ -144,6 +144,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="PastMonthCancelReason.cs" />
     <Compile Include="AggrImpMestListProcessor.cs" />
     <Compile Include="AggrImpMestList\AggrImpMestListBehavior.cs" />
     <Compile Include="AggrImpMestList\AggrImpMestListFactory.cs" />

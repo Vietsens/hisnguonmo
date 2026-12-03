@@ -5749,6 +5749,12 @@ namespace HIS.Desktop.Plugins.ImpMestCreate
                         CalculTotalPrice();
                         CalculTotalVatPrice();
                     }
+                    else if (e.Column.FieldName == "IMP_AMOUNT")
+                    {
+                        // Sua so luong truc tiep tren luoi: tinh lai Tong tien o cuoi form (39336, tester bao 30/11)
+                        CalculTotalPrice();
+                        CalculTotalVatPrice();
+                    }
                     else if (e.Column.FieldName == "EXPIRED_DATE_STR")
                     {
                         if (gridViewImpMestDetail.EditingValue is DateTime)

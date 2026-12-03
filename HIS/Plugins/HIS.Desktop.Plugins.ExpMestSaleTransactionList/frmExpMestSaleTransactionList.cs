@@ -910,6 +910,16 @@ namespace HIS.Desktop.Plugins.ExpMestSaleTransactionList
                             sdo.WorkingRoomId = room != null ? room.ROOM_ID : this.currentModule.RoomId;
 
                             var rs = new BackendAdapter(param).Post<bool>("api/HisExpMest/PharmacyCashierExpCancel", ApiConsumers.MosConsumer, sdo, param);
+                            //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                            if (!rs && PastMonthCancelReason.IsNeedReason(param))
+                            {
+                                string cancelReason = PastMonthCancelReason.AskReason(param);
+                                if (cancelReason != null)
+                                {
+                                    sdo.CancelReason = cancelReason;
+                                    rs = new BackendAdapter(param).Post<bool>("api/HisExpMest/PharmacyCashierExpCancel", ApiConsumers.MosConsumer, sdo, param);
+                                }
+                            }
                             if (rs)
                             {
                                 success = true;

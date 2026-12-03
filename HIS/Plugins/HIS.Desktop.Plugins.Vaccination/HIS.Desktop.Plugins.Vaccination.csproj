@@ -134,6 +134,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="PastMonthCancelReason.cs" />
     <Compile Include="ADO\StatusADO.cs" />
     <Compile Include="frmChangeMedicine.cs">
       <SubType>Form</SubType>

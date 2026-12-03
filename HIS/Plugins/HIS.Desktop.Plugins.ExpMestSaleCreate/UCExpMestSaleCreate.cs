@@ -3583,13 +3583,26 @@ namespace HIS.Desktop.Plugins.ExpMestSaleCreate
                 CommonParam param = new CommonParam();
                 bool success = false;
                 bool valid = true;
+                string pastMonthReason = null;//60759: ly do huy phieu thang da qua, hoi 1 lan cho ca loat
                 foreach (var expMest in needUnexports)
                 {
                     HisExpMestSDO sdo = new HisExpMestSDO();
                     sdo.ExpMestId = expMest.ExpMest.ID;
                     sdo.ReqRoomId = this.currentModuleBase.RoomId;
 
+                    //60759: da nhap ly do (phieu truoc hoac buoc huy thuc xuat) thi gui kem ngay; Backend bo qua ly do voi phieu khong thuoc thang da qua
+                    sdo.CancelReason = pastMonthReason;
                     var rs = new BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/Unexport", ApiConsumers.MosConsumer, sdo, param);
+                    //60759: phieu cua thang da qua -> hoi ly do huy (1 lan cho ca loat) roi goi lai
+                    if (rs == null && pastMonthReason == null && PastMonthCancelReason.IsNeedReason(param))
+                    {
+                        pastMonthReason = PastMonthCancelReason.AskReason(param);
+                        if (pastMonthReason != null)
+                        {
+                            sdo.CancelReason = pastMonthReason;
+                            rs = new BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/Unexport", ApiConsumers.MosConsumer, sdo, param);
+                        }
+                    }
                     if (rs == null)
                     {
                         valid = false;
@@ -3602,7 +3615,19 @@ namespace HIS.Desktop.Plugins.ExpMestSaleCreate
                         HisExpMestSDO dataUn = new HisExpMestSDO();
                         dataUn.ExpMestId = expMest.ExpMest.ID;
                         dataUn.ReqRoomId = this.currentModuleBase.RoomId;
+                        //60759: da nhap ly do (phieu truoc hoac buoc huy thuc xuat) thi gui kem ngay; Backend bo qua ly do voi phieu khong thuoc thang da qua
+                        dataUn.CancelReason = pastMonthReason;
                         var apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/Unapprove", ApiConsumer.ApiConsumers.MosConsumer, dataUn, param);
+                        //60759: phieu cua thang da qua -> hoi ly do huy (1 lan cho ca loat) roi goi lai
+                        if (apiresul == null && pastMonthReason == null && PastMonthCancelReason.IsNeedReason(param))
+                        {
+                            pastMonthReason = PastMonthCancelReason.AskReason(param);
+                            if (pastMonthReason != null)
+                            {
+                                dataUn.CancelReason = pastMonthReason;
+                                apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/Unapprove", ApiConsumer.ApiConsumers.MosConsumer, dataUn, param);
+                            }
+                        }
 
                         if (apiresul == null)
                         {

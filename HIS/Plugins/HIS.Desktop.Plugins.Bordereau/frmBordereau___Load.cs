@@ -1149,6 +1149,7 @@ namespace HIS.Desktop.Plugins.Bordereau
                 if (sereServs != null)
                 {
                     var equipmentSets = HIS.Desktop.LocalStorage.BackendData.BackendDataWorker.Get<HIS_EQUIPMENT_SET>(false, true);
+                    Dictionary<long, HIS_SERVICE_UNIT> dicServiceUnit48132 = GetServiceUnitDic48132();
                     foreach (var item in sereServs)
                     {
                         SereServADO sereServADO = new SereServADO();
@@ -1168,6 +1169,7 @@ namespace HIS.Desktop.Plugins.Bordereau
                             sereServADO.SERVICE_UNIT_NAME = service.SERVICE_UNIT_NAME;
                             sereServADO.IS_ALLOW_EXPEND = service.IS_ALLOW_EXPEND;
                         }
+                        ApplyConvertUnit48132(sereServADO, dicServiceUnit48132);
 
                         HIS_DEPARTMENT department = Departments.FirstOrDefault(o => o.ID == item.TDL_REQUEST_DEPARTMENT_ID);
                         if (department != null)
@@ -1375,6 +1377,77 @@ namespace HIS.Desktop.Plugins.Bordereau
         /// Lam tron hien thi cac cot so luong theo cau hinh HIS.Desktop.AmountDecimalNumber.
         /// Goi trong frmBordereau_Load SAU InitRestoreLayoutGrid vi khoi phuc layout tu XML ghi de DisplayFormat.
         /// </summary>
+        /// <summary>
+        /// Viec 48132: key HIS.Desktop.Plugins.AssignPrescription.IsAllowOddConvertUnitAmount = 1 -> medicine rows having a convert unit
+        /// are displayed by convert unit (unit name, amount, unit price). Display only - data sent to server is unchanged.
+        /// </summary>
+        private Dictionary<long, HIS_SERVICE_UNIT> GetServiceUnitDic48132()
+        {
+            try
+            {
+                if (HIS.Desktop.LocalStorage.HisConfig.HisConfigs.Get<string>("HIS.Desktop.Plugins.AssignPrescription.IsAllowOddConvertUnitAmount") != "1")
+                    return null;
+                var units = HIS.Desktop.LocalStorage.BackendData.BackendDataWorker.Get<HIS_SERVICE_UNIT>();
+                return units != null ? units.GroupBy(o => o.ID).ToDictionary(o => o.Key, o => o.First()) : null;
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Warn(ex);
+                return null;
+            }
+        }
+
+        private void ApplyConvertUnit48132(SereServADO sereServADO, Dictionary<long, HIS_SERVICE_UNIT> dicServiceUnit)
+        {
+            try
+            {
+                if (dicServiceUnit == null || sereServADO == null || !sereServADO.MEDICINE_ID.HasValue || sereServADO.USE_ORIGINAL_UNIT_FOR_PRES == 1)
+                    return;
+                HIS_SERVICE_UNIT unit = null;
+                HIS_SERVICE_UNIT convertUnit = null;
+                if (dicServiceUnit.TryGetValue(sereServADO.TDL_SERVICE_UNIT_ID, out unit) && unit.CONVERT_ID.HasValue && (unit.CONVERT_RATIO ?? 0) > 0
+                    && dicServiceUnit.TryGetValue(unit.CONVERT_ID.Value, out convertUnit))
+                {
+                    sereServADO.ConvertRatio48132 = unit.CONVERT_RATIO;
+                    sereServADO.SERVICE_UNIT_NAME = convertUnit.SERVICE_UNIT_NAME;
+                }
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Warn(ex);
+            }
+        }
+
+        private static decimal RoundConvertAmount48132(decimal convertAmount, decimal convertRatio)
+        {
+            decimal intPart = Math.Floor(Math.Abs(convertRatio));
+            int intDigits = intPart >= 1 ? intPart.ToString("0", System.Globalization.CultureInfo.InvariantCulture).Length : 0;
+            int digits = 6 - intDigits;
+            return Math.Round(convertAmount, digits < 0 ? 0 : digits, MidpointRounding.AwayFromZero);
+        }
+
+        /// <summary>
+        /// Viec 48132: show amount by convert unit (display only)
+        /// </summary>
+        private void gridViewBordereau_CustomColumnDisplayText48132(object sender, DevExpress.XtraGrid.Views.Base.CustomColumnDisplayTextEventArgs e)
+        {
+            try
+            {
+                if (e.Column == null || e.Column.FieldName != "AMOUNT" || e.ListSourceRowIndex < 0 || e.Value == null)
+                    return;
+                var row = this.gridViewBordereau.GetListSourceRowCellValue(e.ListSourceRowIndex, "ConvertRatio48132");
+                if (row == null)
+                    return;
+                decimal ratio = Convert.ToDecimal(row);
+                decimal amount = Convert.ToDecimal(e.Value);
+                e.DisplayText = RoundConvertAmount48132(amount * ratio, ratio).ToString(this.gridColumn5.DisplayFormat.FormatString);
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Warn(ex);
+            }
+        }
+
         private void ApplyAmountDecimalNumber()
         {
             try

@@ -55,6 +55,7 @@
 
 | Ngày | Người sửa | Mô tả thay đổi |
 |------|-----------|-----------------|
+| 27/11/2026 | huannh | **Việc 48132 (BV Nguyễn Thị Thập)** — in đơn theo đơn vị quy đổi: số lượng quy đổi làm tròn R4 (6 − số chữ số phần nguyên của tỷ lệ) khi bật key `HIS.Desktop.Plugins.AssignPrescription.IsAllowOddConvertUnitAmount` = 1 (`Config.ToConvertAmount`) → đơn in 190 lít thay vì 190,0003. Key tắt: như cũ. |
 | 06/10/2026 | dangth2 | **Việc 46680 (Yên Bình, tài liệu 2799)** — tách dòng in theo liều dùng + cách dùng: `PrescriptionLineKey.cs` (MỚI); `ThreadLoadDataMediMate` gom thêm `TUTORIAL`/`HTU_TEXT` (trong kho + ngoài kho) và lấy thông tin lô/liều dùng theo ID bản ghi của dòng (từ điển theo ID, thay `FirstOrDefault` theo thuốc/giá); `PrintMps000044/050/118/296` thêm liều dùng + cách dùng vào 13 chỗ gom lại theo thuốc. Test: harness `PTTK\46680\harness_test_FE` (đối chứng DLL cũ: 2 dòng Nước cất tiêm khác cách dùng in thành 1 dòng số lượng cộng dồn, dòng 2 nhận lô của dòng 1). |
 
 ## 9. Test Cases

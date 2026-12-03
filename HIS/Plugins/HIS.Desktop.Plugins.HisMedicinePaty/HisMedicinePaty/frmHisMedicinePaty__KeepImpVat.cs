@@ -9,10 +9,10 @@ using System.Windows.Forms;
 namespace HIS.Desktop.Plugins.HisMedicinePaty
 {
     /// <summary>
-    /// Task 45034 (origin 44453):
-    /// - "Price after VAT" grid column is always formatted with thousand separators and 2 decimals (display only).
-    /// - When AutoRoundExpPriceOption (00586) = 1/2/3 AND IsKeepImpVatWhenAutoRoundExpPrice = 1, the editor gets an extra
-    ///   "Price after VAT" spin: typing it back-calculates the price = price after VAT / (1 + VAT).
+    /// Task 45034 (origin 44453). Active only when AutoRoundExpPriceOption (00586) = 1/2/3 AND
+    /// IsKeepImpVatWhenAutoRoundExpPrice = 1; key off leaves the form exactly as before.
+    /// - "Price after VAT" grid column is formatted with thousand separators and 2 decimals (display only).
+    /// - The editor gets an extra "Price after VAT" spin: typing it back-calculates the price = price after VAT / (1 + VAT).
     ///   Only price and VAT are saved, as before.
     /// </summary>
     public partial class frmHisMedicinePaty
@@ -32,9 +32,9 @@ namespace HIS.Desktop.Plugins.HisMedicinePaty
         {
             try
             {
-                FormatPriceAfterVatColumn();
                 if (!IsKeepImpVatWhenAutoRound())
                     return;
+                FormatPriceAfterVatColumn();
                 AddPriceAfterVatEditor();
                 SyncPriceAfterVatFromPrice();
             }

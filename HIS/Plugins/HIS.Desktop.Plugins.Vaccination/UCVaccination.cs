@@ -1099,6 +1099,16 @@ namespace HIS.Desktop.Plugins.Vaccination
                     sdo.ReqRoomId = this.currentModule.RoomId;
 
                     var rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/Unapprove", ApiConsumer.ApiConsumers.MosConsumer, sdo, param);
+                    //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                    if (rs == null && PastMonthCancelReason.IsNeedReason(param))
+                    {
+                        string cancelReason = PastMonthCancelReason.AskReason(param);
+                        if (cancelReason != null)
+                        {
+                            sdo.CancelReason = cancelReason;
+                            rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/Unapprove", ApiConsumer.ApiConsumers.MosConsumer, sdo, param);
+                        }
+                    }
                     if (rs != null)
                     {
                         success = true;
@@ -1142,6 +1152,17 @@ namespace HIS.Desktop.Plugins.Vaccination
 
                     var rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>(
                "api/HisExpMest/Unexport", ApiConsumers.MosConsumer, hisExpMestApproveSDO, param);
+                    //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                    if (rs == null && PastMonthCancelReason.IsNeedReason(param))
+                    {
+                        string cancelReason = PastMonthCancelReason.AskReason(param);
+                        if (cancelReason != null)
+                        {
+                            hisExpMestApproveSDO.CancelReason = cancelReason;
+                            rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>(
+               "api/HisExpMest/Unexport", ApiConsumers.MosConsumer, hisExpMestApproveSDO, param);
+                        }
+                    }
                     if (rs != null)
                     {
                         success = true;

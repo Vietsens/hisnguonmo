@@ -130,6 +130,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="PastMonthCancelReason.cs" />
     <Compile Include="HisDispenseListProcessor.cs" />
     <Compile Include="HisDispenseList\HisDispenseListBehavior.cs" />
     <Compile Include="HisDispenseList\HisDispenseListFactory.cs" />

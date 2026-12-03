@@ -184,6 +184,16 @@ namespace HIS.Desktop.Plugins.PrepareAndExportByArea.Run
                     WaitingManager.Show();
                     string api = "api/HisExpMest/AggrExamUnExportList";
                     List<V_HIS_EXP_MEST> rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<List<V_HIS_EXP_MEST>>(api, ApiConsumers.MosConsumer, sdo, param);
+                    //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                    if (rs == null && PastMonthCancelReason.IsNeedReason(param))
+                    {
+                        string cancelReason = PastMonthCancelReason.AskReason(param);
+                        if (cancelReason != null)
+                        {
+                            sdo.CancelReason = cancelReason;
+                            rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<List<V_HIS_EXP_MEST>>(api, ApiConsumers.MosConsumer, sdo, param);
+                        }
+                    }
                     WaitingManager.Hide();
                     if (rs != null)
                     {

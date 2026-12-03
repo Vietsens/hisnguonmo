@@ -334,4 +334,7 @@
   <data name="Message.CloseWithoutSave" xml:space="preserve">
     <value>There are unsaved changes. Close anyway?</value>
   </data>
+  <data name="frmSupplyAnticipateCreate.btnPrint.Text" xml:space="preserve">
+    <value>Print</value>
+  </data>
 </root>

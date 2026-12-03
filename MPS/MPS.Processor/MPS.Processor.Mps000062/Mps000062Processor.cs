@@ -1930,7 +1930,7 @@ namespace MPS.Processor.Mps000062
                                 group.CONVERT_RATIO = medicineTypeName.CONVERT_RATIO;
                                 group.CONVERT_UNIT_CODE = medicineTypeName.CONVERT_UNIT_CODE;
                                 group.CONVERT_UNIT_NAME = medicineTypeName.CONVERT_UNIT_NAME;
-                                group.CONVERT_AMOUNT = group.AMOUNT * medicineTypeName.CONVERT_RATIO;
+                                group.CONVERT_AMOUNT = medicineTypeName.CONVERT_RATIO.HasValue ? (decimal?)Math.Round(group.AMOUNT * medicineTypeName.CONVERT_RATIO.Value, Math.Max(0, 6 - (Math.Floor(Math.Abs(medicineTypeName.CONVERT_RATIO.Value)) >= 1 ? Math.Floor(Math.Abs(medicineTypeName.CONVERT_RATIO.Value)).ToString("0", System.Globalization.CultureInfo.InvariantCulture).Length : 0)), MidpointRounding.AwayFromZero) : null;//48132: round converted amount
 
                                 #region ---- MEDICINE_GROUP_ID------
 
@@ -2407,7 +2407,7 @@ namespace MPS.Processor.Mps000062
                                     ado.CONVERT_RATIO = materialTypeName.CONVERT_RATIO;
                                     ado.CONVERT_UNIT_CODE = materialTypeName.CONVERT_UNIT_CODE;
                                     ado.CONVERT_UNIT_NAME = materialTypeName.CONVERT_UNIT_NAME;
-                                    ado.CONVERT_AMOUNT = ado.AMOUNT * materialTypeName.CONVERT_RATIO;
+                                    ado.CONVERT_AMOUNT = materialTypeName.CONVERT_RATIO.HasValue ? (decimal?)Math.Round(ado.AMOUNT * materialTypeName.CONVERT_RATIO.Value, Math.Max(0, 6 - (Math.Floor(Math.Abs(materialTypeName.CONVERT_RATIO.Value)) >= 1 ? Math.Floor(Math.Abs(materialTypeName.CONVERT_RATIO.Value)).ToString("0", System.Globalization.CultureInfo.InvariantCulture).Length : 0)), MidpointRounding.AwayFromZero) : null;//48132: round converted amount
                                 }
                                 decimal totalNewAmount = ado.AMOUNT - ado.AMOUNT;
                                 string amount_str = ado.AMOUNT.ToString();

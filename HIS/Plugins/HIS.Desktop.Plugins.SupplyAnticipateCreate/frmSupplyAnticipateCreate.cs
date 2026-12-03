@@ -150,6 +150,7 @@ namespace HIS.Desktop.Plugins.SupplyAnticipateCreate
                 this.btnApprove.Text = ResourceLanguageManager.Get("frmSupplyAnticipateCreate.btnApprove.Text");
                 this.btnReturn.Text = ResourceLanguageManager.Get("frmSupplyAnticipateCreate.btnReturn.Text");
                 this.btnClose.Text = ResourceLanguageManager.Get("frmSupplyAnticipateCreate.btnClose.Text");
+                this.btnPrint.Text = ResourceLanguageManager.Get("frmSupplyAnticipateCreate.btnPrint.Text");
                 this.btnReload.ToolTip = ResourceLanguageManager.Get("frmSupplyAnticipateCreate.btnReload.ToolTip");
                 this.btnSave.ToolTip = ResourceLanguageManager.Get("frmSupplyAnticipateCreate.btnSave.ToolTip");
                 this.btnSubmit.ToolTip = ResourceLanguageManager.Get("frmSupplyAnticipateCreate.btnSubmit.ToolTip");
@@ -270,6 +271,8 @@ namespace HIS.Desktop.Plugins.SupplyAnticipateCreate
                 this.btnApprove.Visible = approve;
                 this.btnReturn.Visible = approve;
                 this.btnReload.Visible = this.anticipate != null;
+                // In Phieu du tru cung ung chi khi phieu da duyet (BR05)
+                this.btnPrint.Visible = this.anticipate != null && stt == SupplyConstant.STT__APPROVED;
                 this.ArrangeButtons();
                 this.RefreshGrid();
             }
@@ -285,7 +288,7 @@ namespace HIS.Desktop.Plugins.SupplyAnticipateCreate
         private void ArrangeButtons()
         {
             int right = this.panelBottom.ClientSize.Width - 8;
-            DevExpress.XtraEditors.SimpleButton[] buttons = new DevExpress.XtraEditors.SimpleButton[] { this.btnClose, this.btnReturn, this.btnApprove, this.btnPharmacyConfirm, this.btnSubmit, this.btnSave, this.btnReload };
+            DevExpress.XtraEditors.SimpleButton[] buttons = new DevExpress.XtraEditors.SimpleButton[] { this.btnClose, this.btnPrint, this.btnReturn, this.btnApprove, this.btnPharmacyConfirm, this.btnSubmit, this.btnSave, this.btnReload };
             foreach (DevExpress.XtraEditors.SimpleButton btn in buttons)
             {
                 if (!btn.Visible)
