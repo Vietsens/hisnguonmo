@@ -56,6 +56,7 @@ namespace HIS.Desktop.Plugins.SupplyAnticipateCreate
             this.btnSubmit = new DevExpress.XtraEditors.SimpleButton();
             this.btnSave = new DevExpress.XtraEditors.SimpleButton();
             this.btnReload = new DevExpress.XtraEditors.SimpleButton();
+            this.btnPrint = new DevExpress.XtraEditors.SimpleButton();
             this.gridControlLine = new DevExpress.XtraGrid.GridControl();
             this.gridViewLine = new DevExpress.XtraGrid.Views.Grid.GridView();
             ((System.ComponentModel.ISupportInitialize)(this.panelHeader)).BeginInit();
@@ -288,6 +289,7 @@ namespace HIS.Desktop.Plugins.SupplyAnticipateCreate
             this.panelBottom.Controls.Add(this.btnSubmit);
             this.panelBottom.Controls.Add(this.btnSave);
             this.panelBottom.Controls.Add(this.btnReload);
+            this.panelBottom.Controls.Add(this.btnPrint);
             this.panelBottom.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.panelBottom.Location = new System.Drawing.Point(0, 641);
             this.panelBottom.Name = "panelBottom";
@@ -304,6 +306,17 @@ namespace HIS.Desktop.Plugins.SupplyAnticipateCreate
             this.btnReload.TabIndex = 0;
             this.btnReload.Text = "Tai lai";
             this.btnReload.Click += new System.EventHandler(this.btnReload_Click);
+            //
+            // btnPrint
+            //
+            this.btnPrint.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.btnPrint.Location = new System.Drawing.Point(420, 9);
+            this.btnPrint.Name = "btnPrint";
+            this.btnPrint.Size = new System.Drawing.Size(100, 22);
+            this.btnPrint.TabIndex = 7;
+            this.btnPrint.Text = "In phieu";
+            this.btnPrint.Visible = false;
+            this.btnPrint.Click += new System.EventHandler(this.btnPrint_Click);
             //
             // btnSave
             //
@@ -450,6 +463,7 @@ namespace HIS.Desktop.Plugins.SupplyAnticipateCreate
         private DevExpress.XtraEditors.SimpleButton btnSubmit;
         private DevExpress.XtraEditors.SimpleButton btnSave;
         private DevExpress.XtraEditors.SimpleButton btnReload;
+        private DevExpress.XtraEditors.SimpleButton btnPrint;
         private DevExpress.XtraGrid.GridControl gridControlLine;
         private DevExpress.XtraGrid.Views.Grid.GridView gridViewLine;
     }

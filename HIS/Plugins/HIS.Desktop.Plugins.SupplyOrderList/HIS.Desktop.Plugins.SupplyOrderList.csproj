@@ -91,6 +91,21 @@
     <Reference Include="Inventec.UC.Login">
       <HintPath>..\..\..\..\LIB\Inventec.UC\Inventec.UC.Login\Inventec.UC.Login.dll</HintPath>
     </Reference>
+    <Reference Include="Inventec.Common.RichEditor">
+      <HintPath>..\..\..\..\LIB\Inventec.Common\Inventec.Common.RichEditor\Inventec.Common.RichEditor.dll</HintPath>
+    </Reference>
+    <Reference Include="MPS">
+      <HintPath>..\..\..\..\LIB\MPSv2\MPS\MPS.dll</HintPath>
+    </Reference>
+    <Reference Include="MPS.ProcessorBase">
+      <HintPath>..\..\..\..\LIB\MPSv2\MPS.ProcessorBase\MPS.ProcessorBase.dll</HintPath>
+    </Reference>
+    <Reference Include="MPS.Processor.Mps000528.PDO">
+      <HintPath>..\..\..\..\LIB\MPSv2\MPS.PDO\MPS.Processor.Mps000528.PDO.dll</HintPath>
+    </Reference>
+    <Reference Include="Inventec.Common.FileConvert">
+      <HintPath>..\..\..\..\LIB\Inventec.Common\Inventec.Common.FileConvert\Inventec.Common.FileConvert.dll</HintPath>
+    </Reference>
     <Reference Include="MOS.EFMODEL">
       <HintPath>..\..\..\..\LIB\MOS\MOS.EFMODEL.dll</HintPath>
     </Reference>
@@ -136,6 +151,9 @@
       <DependentUpon>frmSendMail.cs</DependentUpon>
     </Compile>
     <Compile Include="UCSupplyOrderList.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UCSupplyOrderList__Print.cs">
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="UCSupplyOrderList.Designer.cs">
