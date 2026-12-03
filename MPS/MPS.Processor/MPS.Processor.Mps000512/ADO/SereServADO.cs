@@ -475,7 +475,7 @@ namespace MPS.Processor.Mps000512.ADO
                         this.SERVICE_UNIT_NAME = convertUnit.SERVICE_UNIT_NAME;
                     }
 
-                    this.AMOUNT = this.AMOUNT * svUnit.CONVERT_RATIO.Value;
+                    this.AMOUNT = Math.Round(this.AMOUNT * svUnit.CONVERT_RATIO.Value, Math.Max(0, 6 - (Math.Floor(Math.Abs(svUnit.CONVERT_RATIO.Value)) >= 1 ? Math.Floor(Math.Abs(svUnit.CONVERT_RATIO.Value)).ToString("0", System.Globalization.CultureInfo.InvariantCulture).Length : 0)), MidpointRounding.AwayFromZero);//48132: round to (6 - integer digits of ratio) decimals so odd amounts show as prescribed (190 instead of 190.0003)
                     this.PRICE = PRICE / svUnit.CONVERT_RATIO.Value;
                     this.PRIMARY_PRICE = (PRIMARY_PRICE ?? 0) / svUnit.CONVERT_RATIO.Value;
                     this.PRICE_BHYT = PRICE_BHYT / svUnit.CONVERT_RATIO.Value;

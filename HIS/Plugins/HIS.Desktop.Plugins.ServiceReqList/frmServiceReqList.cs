@@ -1270,7 +1270,7 @@ namespace HIS.Desktop.Plugins.ServiceReqList
                                     metyExpmestTypeADO.CONVERT_UNIT_NAME = mety.CONVERT_UNIT_NAME;
                                     if (mety.CONVERT_RATIO.HasValue)
                                     {
-                                        metyExpmestTypeADO.CONVERT_AMOUNT = metyExpmestTypeADO.AMOUNT * mety.CONVERT_RATIO.Value;
+                                        metyExpmestTypeADO.CONVERT_AMOUNT = HIS.Desktop.Plugins.ServiceReqList.ADO.ListMedicineADO.RoundConvertAmount48132(metyExpmestTypeADO.AMOUNT * mety.CONVERT_RATIO.Value, mety.CONVERT_RATIO.Value);
                                     }
                                 }
                                 if (expMestMetyGroup.First().PATIENT_TYPE_ID != null)
@@ -1322,7 +1322,7 @@ namespace HIS.Desktop.Plugins.ServiceReqList
                                     matyExpmestTypeADO.CONVERT_UNIT_NAME = maty.CONVERT_UNIT_NAME;
                                     if (maty.CONVERT_RATIO.HasValue)
                                     {
-                                        matyExpmestTypeADO.CONVERT_AMOUNT = matyExpmestTypeADO.AMOUNT * maty.CONVERT_RATIO.Value;
+                                        matyExpmestTypeADO.CONVERT_AMOUNT = HIS.Desktop.Plugins.ServiceReqList.ADO.ListMedicineADO.RoundConvertAmount48132(matyExpmestTypeADO.AMOUNT * maty.CONVERT_RATIO.Value, maty.CONVERT_RATIO.Value);
                                     }
                                 }
                                 if (expMestMatyGroup.First().PATIENT_TYPE_ID != null)
@@ -1380,7 +1380,7 @@ namespace HIS.Desktop.Plugins.ServiceReqList
                                     metyExpmestTypeADO.CONVERT_UNIT_NAME = mety.CONVERT_UNIT_NAME;
                                     if (mety.CONVERT_RATIO.HasValue)
                                     {
-                                        metyExpmestTypeADO.CONVERT_AMOUNT = metyExpmestTypeADO.AMOUNT * mety.CONVERT_RATIO.Value;
+                                        metyExpmestTypeADO.CONVERT_AMOUNT = HIS.Desktop.Plugins.ServiceReqList.ADO.ListMedicineADO.RoundConvertAmount48132(metyExpmestTypeADO.AMOUNT * mety.CONVERT_RATIO.Value, mety.CONVERT_RATIO.Value);
                                     }
                                 }
                                 listMedicine.Add(metyExpmestTypeADO);
@@ -1419,7 +1419,7 @@ namespace HIS.Desktop.Plugins.ServiceReqList
                                         metyExpmestTypeADO.CONVERT_UNIT_NAME = mety.CONVERT_UNIT_NAME;
                                         if (mety.CONVERT_RATIO.HasValue)
                                         {
-                                            metyExpmestTypeADO.CONVERT_AMOUNT = metyExpmestTypeADO.AMOUNT * mety.CONVERT_RATIO.Value;
+                                            metyExpmestTypeADO.CONVERT_AMOUNT = HIS.Desktop.Plugins.ServiceReqList.ADO.ListMedicineADO.RoundConvertAmount48132(metyExpmestTypeADO.AMOUNT * mety.CONVERT_RATIO.Value, mety.CONVERT_RATIO.Value);
                                         }
 
                                     }
@@ -1484,7 +1484,7 @@ namespace HIS.Desktop.Plugins.ServiceReqList
                                     matyExpmestTypeADO.CONVERT_UNIT_NAME = maty.CONVERT_UNIT_NAME;
                                     if (maty.CONVERT_RATIO.HasValue)
                                     {
-                                        matyExpmestTypeADO.CONVERT_AMOUNT = matyExpmestTypeADO.AMOUNT * maty.CONVERT_RATIO.Value;
+                                        matyExpmestTypeADO.CONVERT_AMOUNT = HIS.Desktop.Plugins.ServiceReqList.ADO.ListMedicineADO.RoundConvertAmount48132(matyExpmestTypeADO.AMOUNT * maty.CONVERT_RATIO.Value, maty.CONVERT_RATIO.Value);
                                     }
                                 }
                                 listMedicine.Add(matyExpmestTypeADO);
@@ -1518,7 +1518,7 @@ namespace HIS.Desktop.Plugins.ServiceReqList
                                         matyExpmestTypeADO.CONVERT_UNIT_NAME = maty.CONVERT_UNIT_NAME;
                                         if (maty.CONVERT_RATIO.HasValue)
                                         {
-                                            matyExpmestTypeADO.CONVERT_AMOUNT = matyExpmestTypeADO.AMOUNT * maty.CONVERT_RATIO.Value;
+                                            matyExpmestTypeADO.CONVERT_AMOUNT = HIS.Desktop.Plugins.ServiceReqList.ADO.ListMedicineADO.RoundConvertAmount48132(matyExpmestTypeADO.AMOUNT * maty.CONVERT_RATIO.Value, maty.CONVERT_RATIO.Value);
                                         }
                                     }
                                     listMedicine.Add(matyExpmestTypeADO);
@@ -1616,7 +1616,7 @@ namespace HIS.Desktop.Plugins.ServiceReqList
                                     if (conv != null)
                                     {
                                         item.CONVERT_UNIT_NAME = conv.SERVICE_UNIT_NAME;
-                                        item.CONVERT_AMOUNT = item.AMOUNT * unit.CONVERT_RATIO.Value;
+                                        item.CONVERT_AMOUNT = HIS.Desktop.Plugins.ServiceReqList.ADO.ListMedicineADO.RoundConvertAmount48132(item.AMOUNT * unit.CONVERT_RATIO.Value, unit.CONVERT_RATIO.Value);
                                     }
                                 }
                             }

@@ -194,6 +194,7 @@ namespace HIS.Desktop.Plugins.Bordereau
                 InitConsultNoteColumn();
                 InitRestoreLayoutGrid();
                 ApplyAmountDecimalNumber();
+                this.gridViewBordereau.CustomColumnDisplayText += gridViewBordereau_CustomColumnDisplayText48132;
                 InitControlState();
                 LoadCurrentTreatmentData();
                 this.Icon = Icon.ExtractAssociatedIcon(System.IO.Path.Combine(Inventec.Desktop.Common.LocalStorage.Location.ApplicationStoreLocation.ApplicationDirectory, System.Configuration.ConfigurationSettings.AppSettings["Inventec.Desktop.Icon"]));
@@ -1315,7 +1316,11 @@ namespace HIS.Desktop.Plugins.Bordereau
                             }
                             else
                             {
-                                e.Value = Inventec.Common.Number.Convert.NumberToString(GetDonGiaHienThi(sereserv), ConfigApplications.NumberSeperator);
+                                decimal donGia = GetDonGiaHienThi(sereserv);
+                                //Viec 48132: unit price by convert unit (display only)
+                                if ((sereserv.ConvertRatio48132 ?? 0) > 0)
+                                    donGia = donGia / sereserv.ConvertRatio48132.Value;
+                                e.Value = Inventec.Common.Number.Convert.NumberToString(donGia, ConfigApplications.NumberSeperator);
                             }
                         }
                         else if (e.Column.FieldName == "PACKAGE_PRICE_DISPLAY")
