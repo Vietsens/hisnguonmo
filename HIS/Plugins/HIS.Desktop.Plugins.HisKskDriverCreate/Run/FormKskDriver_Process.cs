@@ -321,7 +321,10 @@ namespace HIS.Desktop.Plugins.HisKskDriverCreate.Run
                 if (apiResult != null && apiResult.Count > 0)
                 {
                     btnSave.Enabled = true;
-                    FillDataByServiceReq(apiResult.First());
+                    // API khong sap xep -> lay luot kham moi nhat (truoc day First() ra luot cu nhat)
+                    HIS_SERVICE_REQ selectedServiceReq = apiResult.OrderByDescending(o => o.INTRUCTION_TIME).ThenByDescending(o => o.ID).First();
+                    FillDataByServiceReq(selectedServiceReq);
+                    WarnIfLatestServiceReqNotToday(apiResult.Count, selectedServiceReq);
                     listKskDrivers = GetListKskDriverByServiceReqId(apiResult.Select(o => o.ID).ToList());
                     gridViewKskDriver.GridControl.DataSource = listKskDrivers;
                 }
@@ -337,6 +340,61 @@ namespace HIS.Desktop.Plugins.HisKskDriverCreate.Run
             {
                 Inventec.Common.Logging.LogSystem.Error(ex);
             }
+        }
+
+        private void WarnIfLatestServiceReqNotToday(int serviceReqCount, HIS_SERVICE_REQ selectedServiceReq)
+        {
+            try
+            {
+                if (serviceReqCount <= 1 || selectedServiceReq == null)
+                {
+                    return;
+                }
+
+                string today = DateTime.Now.ToString("yyyyMMdd");
+                string intructionDate = selectedServiceReq.INTRUCTION_TIME.ToString();
+                if (intructionDate.Length >= 8 && intructionDate.Substring(0, 8) == today)
+                {
+                    return;
+                }
+
+                HIS_TREATMENT treatment = GetTreatmentById(selectedServiceReq.TREATMENT_ID);
+                string treatmentCode = treatment != null ? treatment.TREATMENT_CODE : "";
+                string message = string.Format(ResourceMessage.LuotKhamMoiNhatKhongPhaiHomNay,
+                    serviceReqCount,
+                    treatmentCode,
+                    Inventec.Common.DateTime.Convert.TimeNumberToDateString(selectedServiceReq.INTRUCTION_TIME));
+                XtraMessageBox.Show(message, ResourceMessage.ThongBao, MessageBoxButtons.OK);
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Error(ex);
+            }
+        }
+
+        private HIS_TREATMENT GetTreatmentById(long treatmentId)
+        {
+            HIS_TREATMENT result = null;
+            try
+            {
+                if (treatmentId > 0)
+                {
+                    CommonParam param = new CommonParam();
+                    HisTreatmentFilter filter = new HisTreatmentFilter();
+                    filter.ID = treatmentId;
+                    var apiResult = new BackendAdapter(param).Get<List<HIS_TREATMENT>>("api/HisTreatment/Get", ApiConsumers.MosConsumer, filter, SessionManager.ActionLostToken, param);
+                    if (apiResult != null && apiResult.Count > 0)
+                    {
+                        result = apiResult.FirstOrDefault();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                result = null;
+                Inventec.Common.Logging.LogSystem.Error(ex);
+            }
+            return result;
         }
 
         private bool checkDigit(string s)

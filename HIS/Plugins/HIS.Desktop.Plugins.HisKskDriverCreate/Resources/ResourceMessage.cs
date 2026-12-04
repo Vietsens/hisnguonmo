@@ -87,6 +87,22 @@ namespace HIS.Desktop.Plugins.HisKskDriverCreate.Resources
                 return "";
             }
         }
+        internal static string LuotKhamMoiNhatKhongPhaiHomNay
+        {
+            get
+            {
+                try
+                {
+                    return Inventec.Common.Resource.Get.Value("LuotKhamMoiNhatKhongPhaiHomNay", languageMessage, Inventec.Desktop.Common.LanguageManager.LanguageManager.GetCulture());
+                }
+                catch (Exception ex)
+                {
+                    Inventec.Common.Logging.LogSystem.Warn(ex);
+                }
+                return "";
+            }
+        }
+
         internal static string ThongBao
         {
             get
