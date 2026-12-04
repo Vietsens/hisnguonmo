@@ -1292,6 +1292,17 @@ namespace HIS.Desktop.Plugins.HisExportChmsList
 
                             var rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>(
                        "api/HisExpMest/Unexport", ApiConsumers.MosConsumer, hisExpMestApproveSDO, param);
+                            //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                            if (rs == null && PastMonthCancelReason.IsNeedReason(param))
+                            {
+                                string cancelReason = PastMonthCancelReason.AskReason(param);
+                                if (cancelReason != null)
+                                {
+                                    hisExpMestApproveSDO.CancelReason = cancelReason;
+                                    rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>(
+                       "api/HisExpMest/Unexport", ApiConsumers.MosConsumer, hisExpMestApproveSDO, param);
+                                }
+                            }
                             if (rs != null)
                             {
                                 success = true;
@@ -1300,7 +1311,11 @@ namespace HIS.Desktop.Plugins.HisExportChmsList
 
                             WaitingManager.Hide();
                             #region Show message
-                            Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                            //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung im lang, khong hien thong bao
+                            if (!PastMonthCancelReason.IsCanceled(param))
+                            {
+                                Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                            }
                             #endregion
 
                             #region Process has exception
@@ -1320,6 +1335,17 @@ namespace HIS.Desktop.Plugins.HisExportChmsList
 
                             var rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>(
                        "api/HisExpMest/InPresUnexport", ApiConsumers.MosConsumer, hisExpMestApproveSDO, param);
+                            //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                            if (rs == null && PastMonthCancelReason.IsNeedReason(param))
+                            {
+                                string cancelReason = PastMonthCancelReason.AskReason(param);
+                                if (cancelReason != null)
+                                {
+                                    hisExpMestApproveSDO.CancelReason = cancelReason;
+                                    rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>(
+                       "api/HisExpMest/InPresUnexport", ApiConsumers.MosConsumer, hisExpMestApproveSDO, param);
+                                }
+                            }
                             if (rs != null)
                             {
                                 success = true;
@@ -1328,7 +1354,11 @@ namespace HIS.Desktop.Plugins.HisExportChmsList
 
                             WaitingManager.Hide();
                             #region Show message
-                            Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                            //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung im lang, khong hien thong bao
+                            if (!PastMonthCancelReason.IsCanceled(param))
+                            {
+                                Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                            }
                             #endregion
 
                             #region Process has exception
@@ -2012,9 +2042,24 @@ namespace HIS.Desktop.Plugins.HisExportChmsList
                         (EVImportMest, VImportMest);
 
                     EVImportMest.IMP_MEST_STT_ID = IMSys.DbConfig.HIS_RS.HIS_IMP_MEST_STT.ID__APPROVAL;
+                    //60759: huy thuc nhap goi route moi nhan ly do huy
+                    MOS.SDO.HisImpMestCancelImportSDO cancelImportSdo = new MOS.SDO.HisImpMestCancelImportSDO();
+                    cancelImportSdo.ImpMestId = EVImportMest.ID;
                     var apiresul = new Inventec.Common.Adapter.BackendAdapter
                         (param).Post<MOS.EFMODEL.DataModels.HIS_IMP_MEST>
-                        ("api/HisImpMest/CancelImport", ApiConsumer.ApiConsumers.MosConsumer, EVImportMest, HIS.Desktop.Controls.Session.SessionManager.ActionLostToken, param);
+                        ("api/HisImpMest/CancelImportWithReason", ApiConsumer.ApiConsumers.MosConsumer, cancelImportSdo, HIS.Desktop.Controls.Session.SessionManager.ActionLostToken, param);
+                    //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                    if (apiresul == null && PastMonthCancelReason.IsNeedReason(param))
+                    {
+                        string cancelReason = PastMonthCancelReason.AskReason(param);
+                        if (cancelReason != null)
+                        {
+                            cancelImportSdo.CancelReason = cancelReason;
+                            apiresul = new Inventec.Common.Adapter.BackendAdapter
+                                (param).Post<MOS.EFMODEL.DataModels.HIS_IMP_MEST>
+                                ("api/HisImpMest/CancelImportWithReason", ApiConsumer.ApiConsumers.MosConsumer, cancelImportSdo, HIS.Desktop.Controls.Session.SessionManager.ActionLostToken, param);
+                        }
+                    }
                     if (apiresul != null)
                     {
                         success = true;
@@ -2022,7 +2067,11 @@ namespace HIS.Desktop.Plugins.HisExportChmsList
                     }
                     WaitingManager.Hide();
                     #region Show message
-                    MessageManager.Show(this.ParentForm, param, success);
+                    //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung im lang, khong hien thong bao
+                    if (!PastMonthCancelReason.IsCanceled(param))
+                    {
+                        MessageManager.Show(this.ParentForm, param, success);
+                    }
                     #endregion
 
                     #region Process has exception

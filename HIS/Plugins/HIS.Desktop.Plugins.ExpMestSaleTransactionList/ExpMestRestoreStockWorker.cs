@@ -62,7 +62,7 @@ namespace HIS.Desktop.Plugins.ExpMestSaleTransactionList
         /// sau do phieu dang DA DUYET thi Unapprove de ve trang thai YEU CAU.
         /// Khong xoa phieu (theo tai lieu 3082: vien tu xoa bang tay).
         /// </summary>
-        internal static void RestoreAfterCancelInvoice(Form ownerForm, List<string> expMestCodes, long reqRoomId)
+        internal static void RestoreAfterCancelInvoice(Form ownerForm, List<string> expMestCodes, long reqRoomId, string transactionCode = null)
         {
             try
             {
@@ -76,7 +76,7 @@ namespace HIS.Desktop.Plugins.ExpMestSaleTransactionList
 
                 HisExpMestViewFilter filter = new HisExpMestViewFilter();
                 filter.EXP_MEST_CODEs = codes;
-                RestoreAfterCancelInvoice(ownerForm, filter, reqRoomId);
+                RestoreAfterCancelInvoice(ownerForm, filter, reqRoomId, transactionCode);
             }
             catch (Exception ex)
             {
@@ -88,7 +88,7 @@ namespace HIS.Desktop.Plugins.ExpMestSaleTransactionList
         /// Overload theo ma giao dich (BILL_ID) — dung cho man Danh sach giao dich,
         /// noi dong luoi khong co san ma phieu xuat.
         /// </summary>
-        internal static void RestoreAfterCancelInvoiceByBillId(Form ownerForm, long billId, long reqRoomId)
+        internal static void RestoreAfterCancelInvoiceByBillId(Form ownerForm, long billId, long reqRoomId, string transactionCode = null)
         {
             try
             {
@@ -99,7 +99,7 @@ namespace HIS.Desktop.Plugins.ExpMestSaleTransactionList
 
                 HisExpMestViewFilter filter = new HisExpMestViewFilter();
                 filter.BILL_ID = billId;
-                RestoreAfterCancelInvoice(ownerForm, filter, reqRoomId);
+                RestoreAfterCancelInvoice(ownerForm, filter, reqRoomId, transactionCode);
             }
             catch (Exception ex)
             {
@@ -107,7 +107,7 @@ namespace HIS.Desktop.Plugins.ExpMestSaleTransactionList
             }
         }
 
-        private static void RestoreAfterCancelInvoice(Form ownerForm, HisExpMestViewFilter filter, long reqRoomId)
+        private static void RestoreAfterCancelInvoice(Form ownerForm, HisExpMestViewFilter filter, long reqRoomId, string transactionCode)
         {
             try
             {
@@ -122,6 +122,8 @@ namespace HIS.Desktop.Plugins.ExpMestSaleTransactionList
 
                 CommonParam param = new CommonParam();
                 bool success = true;
+                //60759: ly do tu dong gui kem khi hoan kho sau huy giao dich, co ma giao dich de tra cuu trong nhat ky
+                string cancelReason = String.IsNullOrWhiteSpace(transactionCode) ? "Hủy giao dịch" : "Hủy giao dịch" + " " + transactionCode.Trim();
                 WaitingManager.Show();
                 foreach (var expMest in needProcesses)
                 {
@@ -133,6 +135,7 @@ namespace HIS.Desktop.Plugins.ExpMestSaleTransactionList
                         HisExpMestSDO unexportSdo = new HisExpMestSDO();
                         unexportSdo.ExpMestId = expMest.ID;
                         unexportSdo.ReqRoomId = reqRoomId;
+                        unexportSdo.CancelReason = cancelReason;//60759: tu dong hoan kho sau huy giao dich -> gui san ly do (phieu thang da qua)
                         Inventec.Common.Logging.LogSystem.Info("RestoreAfterCancelInvoice: Call API api/HisExpMest/Unexport"
                             + Inventec.Common.Logging.LogUtil.TraceData(Inventec.Common.Logging.LogUtil.GetMemberName(() => unexportSdo), unexportSdo));
                         var unexportResult = new BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/Unexport", ApiConsumers.MosConsumer, unexportSdo, param);
@@ -151,6 +154,7 @@ namespace HIS.Desktop.Plugins.ExpMestSaleTransactionList
                         HisExpMestSDO unapproveSdo = new HisExpMestSDO();
                         unapproveSdo.ExpMestId = expMest.ID;
                         unapproveSdo.ReqRoomId = reqRoomId;
+                        unapproveSdo.CancelReason = cancelReason;//60759: tu dong huy duyet sau huy giao dich -> gui san ly do (phieu thang da qua)
                         Inventec.Common.Logging.LogSystem.Info("RestoreAfterCancelInvoice: Call API api/HisExpMest/Unapprove"
                             + Inventec.Common.Logging.LogUtil.TraceData(Inventec.Common.Logging.LogUtil.GetMemberName(() => unapproveSdo), unapproveSdo));
                         var unapproveResult = new BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/Unapprove", ApiConsumers.MosConsumer, unapproveSdo, param);

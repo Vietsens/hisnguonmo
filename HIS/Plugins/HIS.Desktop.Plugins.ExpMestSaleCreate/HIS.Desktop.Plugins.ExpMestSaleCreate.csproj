@@ -269,6 +269,7 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="PastMonthCancelReason.cs" />
     <Compile Include="ADO\CashierRoomADO.cs" />
     <Compile Include="ADO\MediMateTypeADO.cs" />
     <Compile Include="ADO\PriceDetailsADO.cs" />

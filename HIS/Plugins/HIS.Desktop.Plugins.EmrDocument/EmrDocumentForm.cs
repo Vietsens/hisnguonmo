@@ -122,6 +122,8 @@ namespace HIS.Desktop.Plugins.EmrDocument
         bool isStore = false;
         bool isInit = true;
         bool IsSigning = false;
+        /// <summary>Tài khoản đang đăng nhập có trong danh sách người ký EMR (EMR_SIGNER) không; null = chưa xác định (vCong 63522).</summary>
+        bool? isCurrentLoginEmrSigner = null;
         bool checkreason = false;
         bool checkColumn = false;
         List<EMR.EFMODEL.DataModels.EMR_DOCUMENT_GROUP> currentDocumentGroups;
@@ -1685,6 +1687,49 @@ namespace HIS.Desktop.Plugins.EmrDocument
             }
         }
 
+        /// <summary>
+        /// Tài khoản đang đăng nhập có trong danh sách người ký EMR (EMR_SIGNER) không. Hỏi máy chủ EMR một lần cho mỗi lần mở màn.
+        /// Gọi API lỗi (không xác định được) => coi như là người ký để giữ nguyên hành vi cũ (vCong 63522).
+        /// </summary>
+        private bool IsCurrentLoginEmrSigner()
+        {
+            if (this.isCurrentLoginEmrSigner.HasValue)
+                return this.isCurrentLoginEmrSigner.Value;
+
+            bool result = true;
+            try
+            {
+                string loginName = Inventec.UC.Login.Base.ClientTokenManagerStore.ClientTokenManager.GetLoginName();
+                if (String.IsNullOrWhiteSpace(loginName))
+                    return result;
+
+                CommonParam param = new CommonParam();
+                EMR.Filter.EmrSignerFilter filter = new EMR.Filter.EmrSignerFilter();
+                filter.LOGINNAMEs = new List<string>() { loginName, loginName.ToLower(), loginName.ToUpper() };
+                var signers = new BackendAdapter(param).Get<List<EMR.EFMODEL.DataModels.EMR_SIGNER>>("api/EmrSigner/Get", ApiConsumers.EmrConsumer, filter, param);
+                if (signers != null && signers.Count > 0)
+                {
+                    this.isCurrentLoginEmrSigner = true;
+                }
+                else if (!param.HasException && (param.Messages == null || param.Messages.Count == 0) && (param.BugCodes == null || param.BugCodes.Count == 0))
+                {
+                    this.isCurrentLoginEmrSigner = false;
+                }
+                else
+                {
+                    Inventec.Common.Logging.LogSystem.Warn("IsCurrentLoginEmrSigner: goi EmrSigner/Get loi, giu hanh vi cu (coi la nguoi ky)." + Inventec.Common.Logging.LogUtil.TraceData("param", param));
+                }
+                result = this.isCurrentLoginEmrSigner ?? true;
+                Inventec.Common.Logging.LogSystem.Info("IsCurrentLoginEmrSigner: loginName=" + loginName + ", result=" + result);
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Warn(ex);
+                result = true;
+            }
+            return result;
+        }
+
         private void LoadPdfViewer(V_EMR_DOCUMENT data)
         {
             try
@@ -1692,15 +1737,19 @@ namespace HIS.Desktop.Plugins.EmrDocument
                 SignLibraryGUIProcessor libraryProcessor = new SignLibraryGUIProcessor();
                 Inventec.Common.SignLibrary.ADO.InputADO inputADO = new EmrGenerateProcessor().GenerateInputADO(data.TREATMENT_CODE, data.DOCUMENT_CODE, data.DOCUMENT_NAME, currentModule.RoomId);
                 this.IsSigning = data.REJECTER == null;
-                if ((this.IsSigning
-                    && data.NEXT_SIGNER == Inventec.UC.Login.Base.ClientTokenManagerStore.ClientTokenManager.GetLoginName())
-                    || (((data.NEXT_SIGNER == null && (data.SIGNERS == null || !data.SIGNERS.Contains("#@!@#" + data.PATIENT_CODE))) || (data.NEXT_SIGNER != null && data.NEXT_SIGNER.Contains("#@!@#" + data.PATIENT_CODE)))
-                            && Config.ConfigKey.patientSignOption == "3"))
+                bool isNextSignerIsCurrentLogin = this.IsSigning
+                    && data.NEXT_SIGNER == Inventec.UC.Login.Base.ClientTokenManagerStore.ClientTokenManager.GetLoginName();
+                bool isWaitingPatientSign = ((data.NEXT_SIGNER == null && (data.SIGNERS == null || !data.SIGNERS.Contains("#@!@#" + data.PATIENT_CODE))) || (data.NEXT_SIGNER != null && data.NEXT_SIGNER.Contains("#@!@#" + data.PATIENT_CODE)))
+                            && Config.ConfigKey.patientSignOption == "3";
+                //EMR.EMR_DOCUMENT.PATIENT_SIGN.OPTION = 3 bat che do ky cho moi van ban chua co chu ky benh nhan.
+                //Thu vien ky o che do ky bat buoc tai khoan phai la nguoi ky EMR: tai khoan chi xem/in (khong co trong EMR_SIGNER)
+                //bi bao "Xu ly that bai" + hoi dang nhap tai khoan khac roi khong hien van ban => chi bat ky khi tai khoan la nguoi ky (vCong 63522).
+                if (!isNextSignerIsCurrentLogin && isWaitingPatientSign && !IsCurrentLoginEmrSigner())
                 {
-                    inputADO.IsSign = true;
+                    Inventec.Common.Logging.LogSystem.Info("LoadPdfViewer: tai khoan dang nhap khong co trong EMR_SIGNER => mo xem van ban o che do chi xem (khong ky). DOCUMENT_CODE=" + data.DOCUMENT_CODE);
+                    isWaitingPatientSign = false;
                 }
-                else
-                    inputADO.IsSign = false;
+                inputADO.IsSign = isNextSignerIsCurrentLogin || isWaitingPatientSign;
 
                 inputADO.IsSave = false;
                 inputADO.IsExport = false;

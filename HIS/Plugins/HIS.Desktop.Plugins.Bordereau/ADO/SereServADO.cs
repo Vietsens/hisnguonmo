@@ -55,6 +55,10 @@ namespace HIS.Desktop.Plugins.Bordereau.ADO
         public string PATIENT_PACKAGE_NAME { get; set; }
         public short? PACKAGE_IS_NOT_FIXED_SERVICE { get; set; }
         public long? oldValuePrimaryPatientType { get; set; }
+        /// <summary>
+        /// Viec 48132: convert ratio used to display amount/price/unit by convert unit (null = display by original unit)
+        /// </summary>
+        public decimal? ConvertRatio48132 { get; set; }
 
         public bool isAssignBlood { get; set; }
         public SereServADO()

@@ -355,4 +355,19 @@
   <data name="frmSendMail.Message.SubjectRequired" xml:space="preserve">
     <value>Subject is required</value>
   </data>
+  <data name="UCSupplyOrderList.btnPrint.Text" xml:space="preserve">
+    <value>Print order</value>
+  </data>
+  <data name="frmSendMail.chkAttach.Text" xml:space="preserve">
+    <value>Attach purchase order ({0})</value>
+  </data>
+  <data name="UCSupplyOrderList.Message.AttachFailed" xml:space="preserve">
+    <value>Could not create the purchase order file to attach (check that print template Mps000528 is declared). Send the email without attachment?</value>
+  </data>
+  <data name="Kind.Medicine" xml:space="preserve">
+    <value>Medicine</value>
+  </data>
+  <data name="Kind.Material" xml:space="preserve">
+    <value>Material</value>
+  </data>
 </root>

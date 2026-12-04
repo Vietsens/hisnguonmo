@@ -184,6 +184,12 @@ namespace Inventec.Common.FlexCellExport
                     if (this.IsUseCommentKey)
                     {
                         Inventec.Common.Logging.LogSystem.Debug("Store.ProcessComment. 1");
+                        //Quet tat ca cac sheet: ColCount/RowCount/GetCellValue/SetComment deu lam viec tren ActiveSheet,
+                        //truoc day chi quet sheet dang active nen key ky tu dong dat o sheet 2 tro di (vi du mat sau vo benh an) bi bo qua.
+                        int activeSheetBackup = xls.ActiveSheet;
+                        for (int sheet = 1; sheet <= xls.SheetCount; sheet++)
+                        {
+                        xls.ActiveSheet = sheet;
                         for (int col = 1; col <= xls.ColCount; col++)
                         {
                             for (int row = 1; row <= xls.RowCount; row++)
@@ -231,6 +237,8 @@ namespace Inventec.Common.FlexCellExport
                                 }
                             }
                         }
+                        }
+                        xls.ActiveSheet = activeSheetBackup;
                         Inventec.Common.Logging.LogSystem.Debug("Store.ProcessComment. 2");
                     }
                 }

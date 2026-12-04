@@ -550,6 +550,16 @@ namespace HIS.Desktop.Plugins.PrepareAndExport.Run
                         if (gcPrepareMedicine.DataSource != null)
                         {
                             var apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/AggrExamUnapprove", ApiConsumer.ApiConsumers.MosConsumer, res, param);
+                            //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                            if (apiresul == null && PastMonthCancelReason.IsNeedReason(param))
+                            {
+                                string cancelReason = PastMonthCancelReason.AskReason(param);
+                                if (cancelReason != null)
+                                {
+                                    res.CancelReason = cancelReason;
+                                    apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/AggrExamUnapprove", ApiConsumer.ApiConsumers.MosConsumer, res, param);
+                                }
+                            }
                             if (apiresul != null)
                             {
                                 foreach (var item in lstAll)
@@ -571,7 +581,11 @@ namespace HIS.Desktop.Plugins.PrepareAndExport.Run
                         }
                         WaitingManager.Hide();
                         #region Show message
-                        Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                        //60759: bam Huy bo o hop nhap ly do -> dung im lang, khong bao "Xu ly that bai"
+                        if (!PastMonthCancelReason.IsCanceled(param))
+                        {
+                            Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                        }
                         #endregion
 
                         #region Process has exception

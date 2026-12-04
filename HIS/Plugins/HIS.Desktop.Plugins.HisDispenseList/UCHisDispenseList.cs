@@ -697,6 +697,18 @@ namespace HIS.Desktop.Plugins.HisDispenseList
                         var apiresult = new Inventec.Common.Adapter.BackendAdapter
                            (param).Post<HisDispenseResultSDO>
                            ("api/HisDispense/UnConfirm", ApiConsumers.MosConsumer, hisDispenseConfirmSDO, HIS.Desktop.Controls.Session.SessionManager.ActionLostToken, param);
+                        //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                        if (apiresult == null && PastMonthCancelReason.IsNeedReason(param))
+                        {
+                            string cancelReason = PastMonthCancelReason.AskReason(param);
+                            if (cancelReason != null)
+                            {
+                                hisDispenseConfirmSDO.CancelReason = cancelReason;
+                                apiresult = new Inventec.Common.Adapter.BackendAdapter
+                                   (param).Post<HisDispenseResultSDO>
+                                   ("api/HisDispense/UnConfirm", ApiConsumers.MosConsumer, hisDispenseConfirmSDO, HIS.Desktop.Controls.Session.SessionManager.ActionLostToken, param);
+                            }
+                        }
                         if (apiresult != null)
                         {
                             success = true;
@@ -711,6 +723,17 @@ namespace HIS.Desktop.Plugins.HisDispenseList
                         WaitingManager.Show();
                         var apiresult = new Inventec.Common.Adapter.BackendAdapter(param).Post<HisDispenseResultSDO>
                            ("api/HisDispense/PackingUnconfirm", ApiConsumers.MosConsumer, unConfirmSDO, HIS.Desktop.Controls.Session.SessionManager.ActionLostToken, param);
+                        //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                        if (apiresult == null && PastMonthCancelReason.IsNeedReason(param))
+                        {
+                            string cancelReason = PastMonthCancelReason.AskReason(param);
+                            if (cancelReason != null)
+                            {
+                                unConfirmSDO.CancelReason = cancelReason;
+                                apiresult = new Inventec.Common.Adapter.BackendAdapter(param).Post<HisDispenseResultSDO>
+                                   ("api/HisDispense/PackingUnconfirm", ApiConsumers.MosConsumer, unConfirmSDO, HIS.Desktop.Controls.Session.SessionManager.ActionLostToken, param);
+                            }
+                        }
                         if (apiresult != null)
                         {
                             success = true;
@@ -719,7 +742,11 @@ namespace HIS.Desktop.Plugins.HisDispenseList
                     }
                     WaitingManager.Hide();
                     #region Show message
-                    MessageManager.Show(this.ParentForm, param, success);
+                    //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung im lang, khong hien thong bao
+                    if (!PastMonthCancelReason.IsCanceled(param))
+                    {
+                        MessageManager.Show(this.ParentForm, param, success);
+                    }
                     #endregion
 
                     #region Process has exception

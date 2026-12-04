@@ -83,7 +83,7 @@ namespace HIS.Desktop.Plugins.ServiceReqList.ADO
                             if (conv != null)
                             {
                                 this.CONVERT_UNIT_NAME = conv.SERVICE_UNIT_NAME;
-                                this.CONVERT_AMOUNT = this.AMOUNT * unit.CONVERT_RATIO.Value;
+                                this.CONVERT_AMOUNT = HIS.Desktop.Plugins.ServiceReqList.ADO.ListMedicineADO.RoundConvertAmount48132(this.AMOUNT * unit.CONVERT_RATIO.Value, unit.CONVERT_RATIO.Value);
                             }
                         }
                     }
@@ -120,7 +120,7 @@ namespace HIS.Desktop.Plugins.ServiceReqList.ADO
                             if (conv != null)
                             {
                                 this.CONVERT_UNIT_NAME = conv.SERVICE_UNIT_NAME;
-                                this.CONVERT_AMOUNT = this.AMOUNT * unit.CONVERT_RATIO.Value;
+                                this.CONVERT_AMOUNT = HIS.Desktop.Plugins.ServiceReqList.ADO.ListMedicineADO.RoundConvertAmount48132(this.AMOUNT * unit.CONVERT_RATIO.Value, unit.CONVERT_RATIO.Value);
                             }
                         }
                     }
@@ -132,5 +132,25 @@ namespace HIS.Desktop.Plugins.ServiceReqList.ADO
             }
         }
 
+        /// <summary>
+        /// Viec 48132: bat cau hinh cho phep ke le theo don vi quy doi -> so luong quy doi lam tron (6 - so chu so phan nguyen cua ty le) chu so thap phan (190 thay vi 190,0003)
+        /// </summary>
+        public static decimal RoundConvertAmount48132(decimal convertAmount, decimal convertRatio)
+        {
+            try
+            {
+                if (HIS.Desktop.LocalStorage.HisConfig.HisConfigs.Get<string>("HIS.Desktop.Plugins.AssignPrescription.IsAllowOddConvertUnitAmount") != "1")
+                    return convertAmount;
+                decimal intPart = Math.Floor(Math.Abs(convertRatio));
+                int intDigits = intPart >= 1 ? intPart.ToString("0", System.Globalization.CultureInfo.InvariantCulture).Length : 0;
+                int digits = 6 - intDigits;
+                return Math.Round(convertAmount, digits < 0 ? 0 : digits, MidpointRounding.AwayFromZero);
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Warn(ex);
+                return convertAmount;
+            }
+        }
     }
 }

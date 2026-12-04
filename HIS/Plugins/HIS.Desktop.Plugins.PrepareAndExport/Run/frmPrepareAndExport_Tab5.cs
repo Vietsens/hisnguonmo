@@ -133,6 +133,16 @@ namespace HIS.Desktop.Plugins.PrepareAndExport.Run
 					sdo.ReqRoomId = this.currentModule.RoomId;
 					WaitingManager.Show();
 					rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<MOS.EFMODEL.DataModels.HIS_EXP_MEST>(api, ApiConsumers.MosConsumer, sdo, param);
+					//60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+					if (rs == null && PastMonthCancelReason.IsNeedReason(param))
+					{
+						string cancelReason = PastMonthCancelReason.AskReason(param);
+						if (cancelReason != null)
+						{
+							sdo.CancelReason = cancelReason;
+							rs = new Inventec.Common.Adapter.BackendAdapter(param).Post<MOS.EFMODEL.DataModels.HIS_EXP_MEST>(api, ApiConsumers.MosConsumer, sdo, param);
+						}
+					}
 					WaitingManager.Hide();
 					if (rs!=null)
 					{
@@ -167,7 +177,11 @@ namespace HIS.Desktop.Plugins.PrepareAndExport.Run
 						success = true;
 						LoadTab5();
 					}
-					MessageManager.Show(this.ParentForm, param, success);
+					//60759: bam Huy bo o hop nhap ly do -> dung im lang, khong bao "Xu ly that bai"
+					if (!PastMonthCancelReason.IsCanceled(param))
+					{
+						MessageManager.Show(this.ParentForm, param, success);
+					}
 				}
 
 			}

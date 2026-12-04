@@ -910,12 +910,26 @@ namespace HIS.Desktop.Plugins.ExpMestSaleTransactionList
                             sdo.WorkingRoomId = room != null ? room.ROOM_ID : this.currentModule.RoomId;
 
                             var rs = new BackendAdapter(param).Post<bool>("api/HisExpMest/PharmacyCashierExpCancel", ApiConsumers.MosConsumer, sdo, param);
+                            //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                            if (!rs && PastMonthCancelReason.IsNeedReason(param))
+                            {
+                                string cancelReason = PastMonthCancelReason.AskReason(param);
+                                if (cancelReason != null)
+                                {
+                                    sdo.CancelReason = cancelReason;
+                                    rs = new BackendAdapter(param).Post<bool>("api/HisExpMest/PharmacyCashierExpCancel", ApiConsumers.MosConsumer, sdo, param);
+                                }
+                            }
                             if (rs)
                             {
                                 success = true;
                                 ReLoadDataBeforDelete(success);
                             }
-                            MessageManager.Show(this.ParentForm, param, success);
+                            //60759: bam Huy bo o hop nhap ly do -> dung im lang, khong bao "Xu ly that bai"
+                            if (!PastMonthCancelReason.IsCanceled(param))
+                            {
+                                MessageManager.Show(this.ParentForm, param, success);
+                            }
                         }
                     }
                     else
@@ -1008,7 +1022,7 @@ namespace HIS.Desktop.Plugins.ExpMestSaleTransactionList
                     return;
                 var room = BackendDataWorker.Get<V_HIS_CASHIER_ROOM>().FirstOrDefault(p => p.ID == dataRow.CASHIER_ROOM_ID);
                 long reqRoomId = room != null ? room.ROOM_ID : this.currentModule.RoomId;
-                ExpMestRestoreStockWorker.RestoreAfterCancelInvoice(this, dataRow.EXP_MEST_CODE.Split(',').ToList(), reqRoomId);
+                ExpMestRestoreStockWorker.RestoreAfterCancelInvoice(this, dataRow.EXP_MEST_CODE.Split(',').ToList(), reqRoomId, dataRow.TRANSACTION_CODE);//60759: ly do kem ma giao dich
             }
             catch (Exception ex)
             {

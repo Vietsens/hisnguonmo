@@ -1721,9 +1721,24 @@ namespace HIS.Desktop.Plugins.ListPresBloodConfirm
                     (EVImportMest, VImportMest);
 
                 EVImportMest.EXP_MEST_STT_ID = IMSys.DbConfig.HIS_RS.HIS_EXP_MEST_STT.ID__EXECUTE;
+                //60759: goi route moi nhan SDO co ly do huy (route cu chi dung ID cua phieu)
+                MOS.SDO.HisImpMestCancelImportSDO cancelImportSdo = new MOS.SDO.HisImpMestCancelImportSDO();
+                cancelImportSdo.ImpMestId = EVImportMest.ID;
                 var apiresul = new Inventec.Common.Adapter.BackendAdapter
                     (param).Post<MOS.EFMODEL.DataModels.HIS_EXP_MEST>
-                    ("api/HisImpMest/CancelImport", ApiConsumer.ApiConsumers.MosConsumer, EVImportMest, HIS.Desktop.Controls.Session.SessionManager.ActionLostToken, param);
+                    ("api/HisImpMest/CancelImportWithReason", ApiConsumer.ApiConsumers.MosConsumer, cancelImportSdo, HIS.Desktop.Controls.Session.SessionManager.ActionLostToken, param);
+                //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                if (apiresul == null && PastMonthCancelReason.IsNeedReason(param))
+                {
+                    string cancelReason = PastMonthCancelReason.AskReason(param);
+                    if (cancelReason != null)
+                    {
+                        cancelImportSdo.CancelReason = cancelReason;
+                        apiresul = new Inventec.Common.Adapter.BackendAdapter
+                            (param).Post<MOS.EFMODEL.DataModels.HIS_EXP_MEST>
+                            ("api/HisImpMest/CancelImportWithReason", ApiConsumer.ApiConsumers.MosConsumer, cancelImportSdo, HIS.Desktop.Controls.Session.SessionManager.ActionLostToken, param);
+                    }
+                }
                 if (apiresul != null)
                 {
                     success = true;
@@ -1731,7 +1746,11 @@ namespace HIS.Desktop.Plugins.ListPresBloodConfirm
                 }
                 WaitingManager.Hide();
                 #region Show message
-                MessageManager.Show(this.ParentForm, param, success);
+                //60759: bam Huy bo o hop nhap ly do -> dung im lang, khong bao "Xu ly that bai"
+                if (!PastMonthCancelReason.IsCanceled(param))
+                {
+                    MessageManager.Show(this.ParentForm, param, success);
+                }
                 #endregion
 
                 #region Process has exception

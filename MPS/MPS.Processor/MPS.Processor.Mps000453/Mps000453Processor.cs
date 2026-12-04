@@ -131,6 +131,10 @@ namespace MPS.Processor.Mps000453
                 SetSingleKey(new KeyValue(Mps000453ExtendSingleKey.CONCLUSION_ICD_NAME,
                     (kskGeneral != null ? kskGeneral.CONCLUSION_ICD_NAME : null) ?? ""));
 
+                // Ngày kết luận (ô "Ngày kết luận" tab KSK dưới 18 tuổi) — dùng cho dòng "<địa danh>, ngày ... tháng ... năm ..."
+                // ở chỗ người đề nghị khám ký và người kết luận ký.
+                SetConclusionTimeKeys(kskGeneral != null ? kskGeneral.CONCLUSION_TIME : null);
+
                 // Mã ICD tiền sử (nhập ở cụm chọn ICD trên tab KSK dưới 18 tuổi, lưu tại HIS_KSK_GENERAL).
                 // Mỗi nhóm sinh 3 key: _CODE, _NAME, _FULL để biểu mẫu dùng ô ghép sẵn.
                 SetIcdKeyGroup(
@@ -157,6 +161,32 @@ namespace MPS.Processor.Mps000453
                     Mps000453ExtendSingleKey.TREATING_ICD_FULL,
                     kskGeneral != null ? kskGeneral.TREATING_DISEASE_ICD_CODE : null,
                     kskGeneral != null ? kskGeneral.TREATING_DISEASE_ICD_NAME : null);
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Error(ex);
+            }
+        }
+
+        /// <summary>
+        /// Ngày kết luận (yyyyMMddHHmmss) → {CONCLUSION_TIME_STR} dd/MM/yyyy,
+        /// {CONCLUSION_TIME_SEPARATE_STR} "Ngày dd tháng MM năm yyyy", và ngày/tháng/năm rời.
+        /// Chưa có ngày kết luận thì đổ rỗng để biểu mẫu không hiện tag thô.
+        /// </summary>
+        private void SetConclusionTimeKeys(long? conclusionTime)
+        {
+            try
+            {
+                System.DateTime? dt = (conclusionTime.HasValue && conclusionTime.Value > 0)
+                    ? Inventec.Common.DateTime.Convert.TimeNumberToSystemDateTime(conclusionTime.Value)
+                    : null;
+                SetSingleKey(new KeyValue(Mps000453ExtendSingleKey.CONCLUSION_TIME_STR,
+                    dt.HasValue ? dt.Value.ToString("dd/MM/yyyy") : ""));
+                SetSingleKey(new KeyValue(Mps000453ExtendSingleKey.CONCLUSION_TIME_SEPARATE_STR,
+                    dt.HasValue ? Inventec.Common.DateTime.Convert.TimeNumberToDateStringSeparateString(conclusionTime.Value) : ""));
+                SetSingleKey(new KeyValue(Mps000453ExtendSingleKey.CONCLUSION_DAY, dt.HasValue ? dt.Value.ToString("dd") : ""));
+                SetSingleKey(new KeyValue(Mps000453ExtendSingleKey.CONCLUSION_MONTH, dt.HasValue ? dt.Value.ToString("MM") : ""));
+                SetSingleKey(new KeyValue(Mps000453ExtendSingleKey.CONCLUSION_YEAR, dt.HasValue ? dt.Value.Year.ToString() : ""));
             }
             catch (Exception ex)
             {
@@ -213,6 +243,16 @@ namespace MPS.Processor.Mps000453
                 }
                 SetSingleKey(new KeyValue(Mps000453ExtendSingleKey.ACCOMPANY_RELATIONSHIP_STR, relation));
                 SetSingleKey(new KeyValue(Mps000453ExtendSingleKey.ACCOMPANY_RELATIONSHIP_FULL, relationFull));
+
+                // Ô tích từng loại quan hệ — biểu mẫu kẻ sẵn 6 ô vuông (Cha/Mẹ/Ông bà/Anh chị/Họ hàng/Khác)
+                // nên cần key riêng cho từng ô; luôn đổ đủ 6 key để ô không chọn hiện trống, không hiện tag thô.
+                foreach (short code in MAP_ACCOMPANY_RELATION.Keys)
+                {
+                    bool isChecked = k != null && k.ACCOMPANY_RELATIONSHIP == code;
+                    SetSingleKey(new KeyValue(
+                        string.Format(Mps000453ExtendSingleKey.ACCOMPANY_RELATIONSHIP_X_FORMAT, code),
+                        isChecked ? "X" : ""));
+                }
             }
             catch (Exception ex)
             {

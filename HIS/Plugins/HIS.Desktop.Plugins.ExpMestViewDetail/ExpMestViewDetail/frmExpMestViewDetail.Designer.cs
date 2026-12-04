@@ -1689,9 +1689,11 @@ namespace HIS.Desktop.Plugins.ExpMestViewDetail.ExpMestViewDetail
             // 
             this.gridColumnRequestMedicineConvertAmount.Caption = "Số lượng quy đổi";
             this.gridColumnRequestMedicineConvertAmount.DisplayFormat.FormatString = "#,##0.00";
+            this.gridColumnRequestMedicineConvertAmount.DisplayFormat.FormatType = DevExpress.Utils.FormatType.Custom;
             this.gridColumnRequestMedicineConvertAmount.FieldName = "CONVERT_AMOUNT";
             this.gridColumnRequestMedicineConvertAmount.Name = "gridColumnRequestMedicineConvertAmount";
             this.gridColumnRequestMedicineConvertAmount.OptionsColumn.AllowEdit = false;
+            this.gridColumnRequestMedicineConvertAmount.UnboundType = DevExpress.Data.UnboundColumnType.Object;
             this.gridColumnRequestMedicineConvertAmount.Visible = true;
             this.gridColumnRequestMedicineConvertAmount.VisibleIndex = 12;
             this.gridColumnRequestMedicineConvertAmount.Width = 90;

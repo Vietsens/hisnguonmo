@@ -31,6 +31,7 @@ namespace HIS.Desktop.Plugins.SupplyOrderList
             this.panelFilter = new DevExpress.XtraEditors.PanelControl();
             this.lblNotConfig = new DevExpress.XtraEditors.LabelControl();
             this.btnDeleteDraft = new DevExpress.XtraEditors.SimpleButton();
+            this.btnPrint = new DevExpress.XtraEditors.SimpleButton();
             this.btnCancelOrder = new DevExpress.XtraEditors.SimpleButton();
             this.btnSendMail = new DevExpress.XtraEditors.SimpleButton();
             this.btnView = new DevExpress.XtraEditors.SimpleButton();
@@ -77,6 +78,7 @@ namespace HIS.Desktop.Plugins.SupplyOrderList
             // panelFilter
             //
             this.panelFilter.Controls.Add(this.lblNotConfig);
+            this.panelFilter.Controls.Add(this.btnPrint);
             this.panelFilter.Controls.Add(this.btnDeleteDraft);
             this.panelFilter.Controls.Add(this.btnCancelOrder);
             this.panelFilter.Controls.Add(this.btnSendMail);
@@ -293,6 +295,15 @@ namespace HIS.Desktop.Plugins.SupplyOrderList
             this.btnDeleteDraft.Text = "Xoa nhap";
             this.btnDeleteDraft.Click += new System.EventHandler(this.btnDeleteDraft_Click);
             //
+            // btnPrint
+            //
+            this.btnPrint.Location = new System.Drawing.Point(588, 66);
+            this.btnPrint.Name = "btnPrint";
+            this.btnPrint.Size = new System.Drawing.Size(110, 22);
+            this.btnPrint.TabIndex = 20;
+            this.btnPrint.Text = "In don";
+            this.btnPrint.Click += new System.EventHandler(this.btnPrint_Click);
+            //
             // lblNotConfig
             //
             this.lblNotConfig.Appearance.ForeColor = System.Drawing.Color.Red;
@@ -385,6 +396,7 @@ namespace HIS.Desktop.Plugins.SupplyOrderList
         private DevExpress.XtraEditors.PanelControl panelFilter;
         private DevExpress.XtraEditors.LabelControl lblNotConfig;
         private DevExpress.XtraEditors.SimpleButton btnDeleteDraft;
+        private DevExpress.XtraEditors.SimpleButton btnPrint;
         private DevExpress.XtraEditors.SimpleButton btnCancelOrder;
         private DevExpress.XtraEditors.SimpleButton btnSendMail;
         private DevExpress.XtraEditors.SimpleButton btnView;
