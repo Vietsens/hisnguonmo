@@ -791,6 +791,28 @@ namespace HIS.Desktop.Plugins.KskSyncList
         // - USB token (nhu cac chuc nang khac): bat buoc co SerialNumber (chung thu da chon).
         // - HSM (mac dinh cua form, tai khoan QD2062 sandbox): khong dung SerialNumber
         //   (dung he thong/ma ky/secret key) -> da luu cau hinh HSM la hop le.
+        /// <summary>
+        /// Trong cac cong da chon co cong nao nhan ban tin DA KY SO khong (QD 3670/QD-BYT bat buoc CKS_):
+        /// BYT/HSSK/HOC, HCC cau hinh xml, VLG, KDLSK cau hinh xml, FaCare. HCC/KDLSK cau hinh json khong ky
+        /// duoc (chu ky chen theo the XML) va cong So Y te TP.HCM dung ban tin rieng -> khong tinh.
+        /// </summary>
+        private bool AnySignedGatewaySelected(bool toByt, bool toHssk, bool toHoc, bool toHcc, bool toVlg, bool toKdlsk, bool toFacare)
+        {
+            if (toByt || toHssk || toHoc || toVlg || toFacare) return true;
+            if (toHcc)
+            {
+                // Giong KskSyncProcessor: cau hinh HCC doc khong duoc -> coi la xml.
+                var hcc = KskHccConfigParser.Parse(GetHccConnectionInfo());
+                if (hcc == null || !hcc.IsJson()) return true;
+            }
+            if (toKdlsk)
+            {
+                var kdlsk = KskKdlskConfigParser.Parse(GetConfigValue(KskKdlskConfigParser.CONFIG_KEY));
+                if (kdlsk == null || !kdlsk.IsJson()) return true;
+            }
+            return false;
+        }
+
         private static bool IsSignSettingValid(SettingSignADO ado)
         {
             if (ado == null) return false;
@@ -1394,11 +1416,34 @@ namespace HIS.Desktop.Plugins.KskSyncList
                             "Cổng FaCare", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
                 }
 
+                // QD 3670/QD-BYT: CKS_NGUOI_KET_LUAN + CKS_BENH_VIEN BAT BUOC. Co cong nhan ban tin da ky (BYT/HSSK/HOC,
+                // HCC xml, VLG, KDLSK xml, FaCare) ma chua tich Ky so -> KHONG day ho so nao. Cong khong ky duoc
+                // (HCC/KDLSK cau hinh json) va cong So Y te TP.HCM khong bat tich.
+                if (!chkSign.Checked && AnySignedGatewaySelected(toByt, toHssk, toHoc, toHcc, toVlg, toKdlsk, toFacare))
+                {
+                    XtraMessageBox.Show(
+                        "Theo Quyết định 3670/QĐ-BYT, bản tin khám sức khỏe bắt buộc có chữ ký số của người kết luận và của cơ sở khám bệnh."
+                        + " Vui lòng tích Ký số rồi đồng bộ lại.",
+                        "Chưa tích Ký số", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
                 // Ky so ap dung cho MOI cong dung ban tin XML (BYT/HSSK/HOC + HCC che do xml) — ban tin base64
                 // dung chung nen tich ky so la cong nao cung nhan ban tin da ky -> validate KHONG con theo BYT.
                 if (chkSign.Checked && !IsSignSettingValid(SettingSignADO))
                 {
                     XtraMessageBox.Show("Bạn đã bật Ký số nhưng chưa cấu hình chứng thư/chữ ký số. Vui lòng cấu hình trước khi đẩy.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                // Ky HSM ma chua chon he thong HSM (Id = 0) -> KskSyncSigner bo qua the CKS_NGUOI_KET_LUAN (bat buoc theo
+                // QD 3670) -> chan ca luot. Ky USB token: the nguoi ket luan ky bang USB, khong can he thong HSM.
+                if (chkSign.Checked && SettingSignADO != null && SettingSignADO.IsHsm && SettingSignADO.Id <= 0)
+                {
+                    XtraMessageBox.Show(
+                        "Chưa chọn hệ thống HSM trong cấu hình Ký số nên không ký được chữ ký người kết luận."
+                        + " Vui lòng mở Ký số, chọn hệ thống HSM rồi đồng bộ lại.",
+                        "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
 

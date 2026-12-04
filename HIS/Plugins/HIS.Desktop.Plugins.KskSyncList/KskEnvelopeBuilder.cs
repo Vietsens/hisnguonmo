@@ -112,7 +112,9 @@ namespace HIS.Desktop.Plugins.KskSyncList
 
                 object ketLuan = ketLuanProp.GetValue(model, null);
                 int currentRank = ToInt(GetProp(ketLuan, F_PHAN_LOAI_SK));
-                bool needRank = !(currentRank >= 1 && currentRank <= 5);
+                // QD 3670/QD-BYT: ma 99 "Khong phan loai suc khoe" hop le o mau 6-<18 va >=18 (khong co o mau tre <6).
+                bool allowKhongPhanLoai = AllowsKhongPhanLoai(input.FormType);
+                bool needRank = !IsValidRank(currentRank, allowKhongPhanLoai);
                 bool needIcd = string.IsNullOrWhiteSpace(SafeStr(GetProp(ketLuan, F_KET_LUAN_BENH)));
                 bool needDesc = string.IsNullOrWhiteSpace(SafeStr(GetProp(ketLuan, F_CAC_VAN_DE_SUC_KHOE)));
                 if (!needRank && !needIcd && !needDesc) return;
@@ -128,7 +130,7 @@ namespace HIS.Desktop.Plugins.KskSyncList
                     if (needRank && rankCode <= 0)
                     {
                         int code = ResolveRankCode(ToLong(GetProp(src, SRC_RANK_ID)), input.HealthExamRanks);
-                        if (code >= 1 && code <= 5) { rankCode = code; fromRank = src.GetType().Name; }
+                        if (IsValidRank(code, allowKhongPhanLoai)) { rankCode = code; fromRank = src.GetType().Name; }
                     }
                     if (needIcd && string.IsNullOrEmpty(icdCode))
                     {
@@ -163,6 +165,38 @@ namespace HIS.Desktop.Plugins.KskSyncList
                     Inventec.Common.Logging.LogSystem.Info("XML12: nap bu ket luan -> " + string.Join("; ", filled.ToArray()));
             }
             catch (Exception ex) { Inventec.Common.Logging.LogSystem.Warn(ex); }
+        }
+
+        /// <summary>Ma danh muc HIS_HEALTH_EXAM_RANK "Khong phan loai suc khoe" (QD 3670/QD-BYT, PHAN_LOAI_SK).</summary>
+        internal const int RANK_CODE_KHONG_PHAN_LOAI = 99;
+
+        /// <summary>
+        /// Mau phieu co nhan ma 99 o PHAN_LOAI_SK khong: mau 6-&lt;18 va &gt;=18 (ke ca lai xe, duong sat,
+        /// thuyen vien) co; mau tre &lt;6 tuoi (Tre0_2Thang..Tre2_6Tuoi, HocSinhMamNon) khong.
+        /// </summary>
+        private static bool AllowsKhongPhanLoai(FormType form)
+        {
+            switch (form)
+            {
+                case FormType.Tre0_2Thang:
+                case FormType.Tre2_3Thang:
+                case FormType.Tre4_6Thang:
+                case FormType.Tre7_9Thang:
+                case FormType.Tre10_12Thang:
+                case FormType.Tre13_18Thang:
+                case FormType.Tre19_24Thang:
+                case FormType.Tre2_6Tuoi:
+                case FormType.HocSinhMamNon:
+                    return false;
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>Phan loai hop le de gui: 1..5, hoac 99 khi mau phieu cho phep.</summary>
+        private static bool IsValidRank(int rank, bool allowKhongPhanLoai)
+        {
+            return (rank >= 1 && rank <= 5) || (allowKhongPhanLoai && rank == RANK_CODE_KHONG_PHAN_LOAI);
         }
 
         #region XML8 (ket luan va tu van) — nap bu khi thu vien khong dung duoc
@@ -321,6 +355,17 @@ namespace HIS.Desktop.Plugins.KskSyncList
                     foundInCatalog = true;
                     break;
                 }
+            }
+
+            // Ma 99 "Khong phan loai suc khoe" (QD 3670/QD-BYT): xet TRUOC khi suy theo ten — ParseRank doc ten
+            // "KHONG PHAN LOAI SUC KHOE" (co dau) ra chu "I" cua "LOAI" -> Loai I (sai).
+            int k99;
+            if (foundInCatalog && int.TryParse(SafeStr(rawCode).Trim(), out k99) && k99 == RANK_CODE_KHONG_PHAN_LOAI)
+            {
+                Inventec.Common.Logging.LogSystem.Info(string.Format(
+                    "XML12: HEALTH_EXAM_RANK_ID={0} (ma danh muc \"{1}\") -> Khong phan loai suc khoe (99)",
+                    rankId, SafeStr(rawCode)));
+                return RANK_CODE_KHONG_PHAN_LOAI;
             }
 
             int code = ParseRank(rawCode);                                  // "2" / "02" / "II" / "Loai 2"
