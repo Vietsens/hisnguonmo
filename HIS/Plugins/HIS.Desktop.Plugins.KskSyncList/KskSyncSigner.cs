@@ -53,11 +53,15 @@ namespace HIS.Desktop.Plugins.KskSyncList
             try
             {
                 if (this.setting == null || string.IsNullOrEmpty(xml)) return xml;
+                // Base64 nội dung thẻ người kết luận TRƯỚC khi ký CKS_BENH_VIEN: chữ ký viện bao trùm đúng
+                // chuỗi base64 sẽ gửi đi (đổi sau khi ký viện sẽ làm lệch digest chữ ký viện).
+                xml = EncodeTagContentToBase64(xml, CONCLUDER_SIGN_TAG);
                 string signed = this.setting.IsHsm ? SignByHsm(xml) : SignByUsbToken(xml, SIGN_TAG);
                 Inventec.Common.Logging.LogSystem.Info("CKS_BENH_VIEN: ky bang "
                     + (this.setting.IsHsm ? "HSM" : "USB token") + " -> "
                     + ((signed == null) ? "THAT BAI (null)"
                         : ("do dai chu ky trong the = " + TagValueLength(signed, SIGN_TAG) + " ky tu")));
+                if (signed != null) signed = EncodeTagContentToBase64(signed, SIGN_TAG);
                 return signed;
             }
             catch (Exception ex)
@@ -284,6 +288,37 @@ namespace HIS.Desktop.Plugins.KskSyncList
                 return match.Success && !string.IsNullOrWhiteSpace(match.Groups[1].Value);
             }
             catch { return false; }
+        }
+
+        /// <summary>
+        /// Thay nội dung thẻ chữ ký (khối &lt;Signature&gt;...&lt;/Signature&gt; do hàm ký chèn) bằng chuỗi base64
+        /// (UTF-8) của chính khối đó. Cắt/ghép theo chuỗi, không nạp lại XmlDocument để khỏi đổi định dạng phần
+        /// đã ký. Thẻ trống, tự đóng, hoặc nội dung không bắt đầu bằng '&lt;' (đã là base64) -&gt; giữ nguyên.
+        /// </summary>
+        private static string EncodeTagContentToBase64(string xml, string tag)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(xml) || string.IsNullOrEmpty(tag)) return xml;
+                string openTag = "<" + tag + ">";
+                string closeTag = "</" + tag + ">";
+                int open = xml.IndexOf(openTag, StringComparison.Ordinal);
+                if (open < 0) return xml;
+                int contentStart = open + openTag.Length;
+                int close = xml.IndexOf(closeTag, contentStart, StringComparison.Ordinal);
+                if (close < 0) return xml;
+                string inner = xml.Substring(contentStart, close - contentStart);
+                if (string.IsNullOrWhiteSpace(inner) || !inner.TrimStart().StartsWith("<")) return xml;
+                string base64 = Convert.ToBase64String(new UTF8Encoding(false).GetBytes(inner));
+                Inventec.Common.Logging.LogSystem.Info(tag + ": base64 noi dung the chu ky (" + inner.Length
+                    + " ky tu XML -> " + base64.Length + " ky tu base64).");
+                return xml.Substring(0, contentStart) + base64 + xml.Substring(close);
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Warn(ex);
+                return xml;
+            }
         }
 
         /// <summary>16 ký tự đầu SHA256 của chuỗi, khớp với log server EMR để đối soát mà không ghi nội dung hồ sơ.</summary>

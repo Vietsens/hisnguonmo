@@ -1690,13 +1690,27 @@ namespace HIS.Desktop.Plugins.HisAggrExpMestList
                                         data.ExpMestId = ExpMestData.ID;
                                         data.ReqRoomId = this.roomId;
                                         var apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/AggrUnapprove", ApiConsumer.ApiConsumers.MosConsumer, data, param);
+                                        //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                                        if (apiresul == null && PastMonthCancelReason.IsNeedReason(param))
+                                        {
+                                            string cancelReason = PastMonthCancelReason.AskReason(param);
+                                            if (cancelReason != null)
+                                            {
+                                                data.CancelReason = cancelReason;
+                                                apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/AggrUnapprove", ApiConsumer.ApiConsumers.MosConsumer, data, param);
+                                            }
+                                        }
                                         if (apiresul != null)
                                         {
                                             success = true;
                                             FillDataToGrid();
                                         }
                                         WaitingManager.Hide();
-                                        Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                                        //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung im lang, khong hien thong bao
+                                        if (!PastMonthCancelReason.IsCanceled(param))
+                                        {
+                                            Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                                        }
                                     }
                                     catch (Exception ex)
                                     {
@@ -1769,13 +1783,29 @@ namespace HIS.Desktop.Plugins.HisAggrExpMestList
                                             var apiresult = new Inventec.Common.Adapter.BackendAdapter
                                                 (param).Post<MOS.EFMODEL.DataModels.HIS_EXP_MEST>
                                                 ("api/HisExpMest/AggrUnexport", ApiConsumer.ApiConsumers.MosConsumer, sdo, param);
+                                            //60759: phieu cua thang da qua -> hoi ly do huy roi goi lai
+                                            if (apiresult == null && PastMonthCancelReason.IsNeedReason(param))
+                                            {
+                                                string cancelReason = PastMonthCancelReason.AskReason(param);
+                                                if (cancelReason != null)
+                                                {
+                                                    sdo.CancelReason = cancelReason;
+                                                    apiresult = new Inventec.Common.Adapter.BackendAdapter
+                                                        (param).Post<MOS.EFMODEL.DataModels.HIS_EXP_MEST>
+                                                        ("api/HisExpMest/AggrUnexport", ApiConsumer.ApiConsumers.MosConsumer, sdo, param);
+                                                }
+                                            }
                                             if (apiresult != null)
                                             {
                                                 success = true;
                                                 FillDataToGrid();
                                             }
                                             WaitingManager.Hide();
-                                            Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                                            //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung im lang, khong hien thong bao
+                                            if (!PastMonthCancelReason.IsCanceled(param))
+                                            {
+                                                Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                                            }
                                         }
                                         catch (Exception ex)
                                         {

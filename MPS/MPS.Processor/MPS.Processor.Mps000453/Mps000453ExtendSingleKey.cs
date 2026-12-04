@@ -54,5 +54,14 @@ namespace MPS.Processor.Mps000453
         // Ma quan he -> text; _FULL ghep them phan "ghi ro" khi chon "Khac"
         internal const string ACCOMPANY_RELATIONSHIP_STR = "ACCOMPANY_RELATIONSHIP_STR";
         internal const string ACCOMPANY_RELATIONSHIP_FULL = "ACCOMPANY_RELATIONSHIP_FULL";
+        // O tich tung loai quan he: ACCOMPANY_RELATIONSHIP_{ma}_X = "X" neu dung loai dang chon, "" neu khac
+        // (1=Cha, 2=Me, 3=Ong/ba, 4=Anh/chi, 5=Ho hang, 6=Khac) — dat vao tung o vuong tren bieu mau
+        internal const string ACCOMPANY_RELATIONSHIP_X_FORMAT = "ACCOMPANY_RELATIONSHIP_{0}_X";
+        // ----- Ngay ket luan (HIS_KSK_GENERAL.CONCLUSION_TIME — o "Ngay ket luan" tab KSK duoi 18 tuoi) -----
+        internal const string CONCLUSION_TIME_STR = "CONCLUSION_TIME_STR";                       // dd/MM/yyyy
+        internal const string CONCLUSION_TIME_SEPARATE_STR = "CONCLUSION_TIME_SEPARATE_STR";     // Ngày dd tháng MM năm yyyy
+        internal const string CONCLUSION_DAY = "CONCLUSION_DAY";
+        internal const string CONCLUSION_MONTH = "CONCLUSION_MONTH";
+        internal const string CONCLUSION_YEAR = "CONCLUSION_YEAR";
     }
 }

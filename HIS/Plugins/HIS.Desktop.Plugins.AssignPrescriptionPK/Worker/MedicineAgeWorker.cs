@@ -128,8 +128,8 @@ namespace HIS.Desktop.Plugins.AssignPrescriptionPK.Worker
                 int age = 0;
                 var sv = BackendDataWorker.Get<V_HIS_SERVICE>().Where(o => o.ID == serviceId).FirstOrDefault();
                 var medi = BackendDataWorker.Get<V_HIS_MEDICINE_TYPE>().Where(o => o.SERVICE_ID == serviceId).FirstOrDefault();
-                long ageMin = (long)(sv.AGE_FROM ?? 0);
-                long ageMax = (long)(sv.AGE_TO ?? 0);
+                long ageMin = sv != null ? (long)(sv.AGE_FROM ?? 0) : 0;
+                long ageMax = sv != null ? (long)(sv.AGE_TO ?? 0) : 0;
                 if (sv != null && medi != null && (ageMin > 0 || ageMax > 0))
                 {
                     System.DateTime dtPatientDob = Inventec.Common.DateTime.Convert.TimeNumberToSystemDateTime(patientDob).Value;

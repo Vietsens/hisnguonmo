@@ -1736,6 +1736,22 @@ namespace HIS.Desktop.Plugins.ImpMestCreate
                                     ((p.IMP_PRICE_FROM == null && p.IMP_PRICE_TO != null) ? p.IMP_PRICE_TO >= price : true)))
                             ).ToList();
 
+                        // 59956: giá dưới tier thấp nhất → dùng tier có IMP_PRICE_FROM nhỏ nhất (lọc IS_DRUG_STORE trước)
+                        if ((dataSales == null || dataSales.Count == 0) && this._HisSaleProfitCfgs != null)
+                        {
+                            var typeFilter = this.currrentServiceAdo.IsMedicine
+                                ? this._HisSaleProfitCfgs.Where(p => p.IS_MEDICINE == 1 || (this.currrentServiceAdo.isFunctionalFood == 1 && p.IS_FUNCTIONAL_FOOD == 1) || (this.currrentServiceAdo.isFunctionalFood != 1 && p.IS_COMMON_MEDICINE == 1))
+                                : this._HisSaleProfitCfgs.Where(p => p.IS_MATERIAL == 1);
+                            var drugStoreFilter = medistock.IS_SHOW_DRUG_STORE == 1
+                                ? typeFilter.Where(p => p.IS_DRUG_STORE == 1)
+                                : typeFilter.Where(p => p.IS_DRUG_STORE == null);
+                            var minFromCfg = drugStoreFilter.Where(p => p.IMP_PRICE_FROM != null).OrderBy(p => p.IMP_PRICE_FROM).FirstOrDefault();
+                            if (minFromCfg != null && price < minFromCfg.IMP_PRICE_FROM)
+                            {
+                                dataSales = new List<HIS_SALE_PROFIT_CFG> { minFromCfg };
+                                reason = string.Format("gia={0} duoi tier thap nhat IMP_PRICE_FROM={1}, dung tier ID={2}", price, minFromCfg.IMP_PRICE_FROM, minFromCfg.ID);
+                            }
+                        }
                         if (dataSales != null && dataSales.Count > 0)
                         {
                             if (medistock.IS_SHOW_DRUG_STORE == 1)

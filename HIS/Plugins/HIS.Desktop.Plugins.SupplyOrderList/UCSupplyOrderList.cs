@@ -100,6 +100,7 @@ namespace HIS.Desktop.Plugins.SupplyOrderList
                 this.btnSendMail.Text = ResourceLanguageManager.Get("UCSupplyOrderList.btnSendMail.Text");
                 this.btnCancelOrder.Text = ResourceLanguageManager.Get("UCSupplyOrderList.btnCancelOrder.Text");
                 this.btnDeleteDraft.Text = ResourceLanguageManager.Get("UCSupplyOrderList.btnDeleteDraft.Text");
+                this.btnPrint.Text = ResourceLanguageManager.Get("UCSupplyOrderList.btnPrint.Text");
             }
             catch (Exception ex)
             {
@@ -397,6 +398,7 @@ namespace HIS.Desktop.Plugins.SupplyOrderList
                 short stt = row != null ? row.SUPPLY_ORDER_STT : (short)0;
                 bool confirmed = stt == SupplyConstant.ORDER_STT__CONFIRMED;
                 this.btnView.Enabled = row != null;
+                this.btnPrint.Enabled = row != null;
                 this.btnSendMail.Enabled = confirmed && this.HasControl(ControlCode.SEND_MAIL);
                 this.btnSendMail.Text = ResourceLanguageManager.Get(row != null && row.MAIL_STT.HasValue && row.MAIL_STT != SupplyConstant.MAIL_STT__NOT_SENT
                     ? "UCSupplyOrderList.btnSendMail.Resend" : "UCSupplyOrderList.btnSendMail.Text");
@@ -688,6 +690,7 @@ namespace HIS.Desktop.Plugins.SupplyOrderList
                     details = new List<OrderDetailADO>();
                 }
                 HisSupplyOrderSendMailSDO sdo;
+                bool attachOrder;
                 using (frmSendMail frm = new frmSendMail(row, details))
                 {
                     if (frm.ShowDialog(this.ParentForm) != DialogResult.OK)
@@ -695,6 +698,24 @@ namespace HIS.Desktop.Plugins.SupplyOrderList
                         return;
                     }
                     sdo = frm.Result;
+                    attachOrder = frm.AttachOrder;
+                }
+                if (attachOrder)
+                {
+                    // B3: kem Don dat hang (Mps000528, PDF); khong sinh duoc thi hoi gui khong kem tep
+                    WaitingManager.Show();
+                    string base64 = this.BuildOrderAttachmentBase64(row, details);
+                    WaitingManager.Hide();
+                    if (!String.IsNullOrEmpty(base64))
+                    {
+                        sdo.AttachmentName = GetAttachmentName(row.SUPPLY_ORDER_CODE);
+                        sdo.AttachmentBase64 = base64;
+                    }
+                    else if (DevExpress.XtraEditors.XtraMessageBox.Show(ResourceLanguageManager.Get("UCSupplyOrderList.Message.AttachFailed"),
+                        ResourceLanguageManager.Get("Message.Title"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                    {
+                        return;
+                    }
                 }
                 WaitingManager.Show();
                 HisSupplyOrderResultSDO result = new BackendAdapter(param).Post<HisSupplyOrderResultSDO>(RequestUriStore.HIS_SUPPLY_ORDER__SEND_MAIL, ApiConsumers.MosConsumer, sdo, param);

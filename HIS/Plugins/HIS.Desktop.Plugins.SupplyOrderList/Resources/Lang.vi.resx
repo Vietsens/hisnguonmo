@@ -355,4 +355,19 @@
   <data name="frmSendMail.Message.SubjectRequired" xml:space="preserve">
     <value>Chưa nhập tiêu đề</value>
   </data>
+  <data name="UCSupplyOrderList.btnPrint.Text" xml:space="preserve">
+    <value>In đơn</value>
+  </data>
+  <data name="frmSendMail.chkAttach.Text" xml:space="preserve">
+    <value>Đính kèm đơn đặt hàng ({0})</value>
+  </data>
+  <data name="UCSupplyOrderList.Message.AttachFailed" xml:space="preserve">
+    <value>Không tạo được tệp Đơn đặt hàng để đính kèm (kiểm tra mẫu in Mps000528 đã được khai báo). Vẫn gửi thư không kèm tệp?</value>
+  </data>
+  <data name="Kind.Medicine" xml:space="preserve">
+    <value>Thuốc</value>
+  </data>
+  <data name="Kind.Material" xml:space="preserve">
+    <value>Vật tư</value>
+  </data>
 </root>

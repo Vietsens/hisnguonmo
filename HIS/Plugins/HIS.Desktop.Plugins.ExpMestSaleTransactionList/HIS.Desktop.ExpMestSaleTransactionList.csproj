@@ -237,6 +237,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="PastMonthCancelReason.cs" />
     <Compile Include="Config\HisConfigCFG.cs" />
     <Compile Include="Config\TransactionCancelCFG.cs" />
     <Compile Include="ExpMestRestoreStockWorker.cs" />

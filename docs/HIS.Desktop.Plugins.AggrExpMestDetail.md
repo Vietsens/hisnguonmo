@@ -70,6 +70,7 @@
 
 | Ngày | Người sửa | Mô tả thay đổi |
 |------|-----------|-----------------|
+| 27/11/2026 | huannh | **Việc 48132 (BV Nguyễn Thị Thập)** — cột số lượng quy đổi làm tròn R4 (6 − số chữ số phần nguyên của tỷ lệ) khi bật key `HIS.Desktop.Plugins.AssignPrescription.IsAllowOddConvertUnitAmount` = 1 (`ConvertAmount48132`) → hiện 190 lít thay vì 190,0003. Key tắt: như cũ. |
 | 02/06/2026 | phuongnm | PTTK_42983: Thêm ô tích "In Phiếu" cạnh nút "In ấn" + dropdown chọn loại phiếu (chọn nhiều, lưu trạng thái); tự động mở Xem trước từng loại phiếu đã chọn khi Thực xuất thành công. Tách `ExecutePrintByType` dùng chung cho menu "In ấn" và tự động in. File mới: `frmAggrExpMestDetail__AutoPrint.cs`. |
 
 ## 9. Test Cases

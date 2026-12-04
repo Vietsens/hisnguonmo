@@ -1016,6 +1016,12 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
                         param.Messages = new List<string>();
                         param.BugCodes = new List<string>();
 
+                        //60759: ly do huy phieu cua thang da qua, hoi 1 lan dung cho ca loat
+                        string pastMonthReason = null;
+                        //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung ca loat, khong phai loi
+                        bool pastMonthCanceled = false;
+                        //60759: so phieu da xu ly xong (thanh cong hoac loi that) truoc khi nguoi dung bam Huy bo
+                        int processedCount = 0;
                         foreach (var item in lstExpMestIDs)
                         {
                             bool resultExport = false;
@@ -1023,12 +1029,21 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
 
                             if (HisConfigCFG.AutoCreateAggrExamExpMest == "1")
                             {
-                                AggrExamUnexportPrescription(item, ref resultExport, ref paramrResult);
+                                AggrExamUnexportPrescription(item, ref resultExport, ref paramrResult, ref pastMonthReason);
                             }
                             else
                             {
-                                HuyThucXuatPrescription(item, ref resultExport, ref paramrResult);
+                                HuyThucXuatPrescription(item, ref resultExport, ref paramrResult, ref pastMonthReason);
                             }
+                            //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung han ca loat: khong gui cac phieu con lai,
+                            //khong tinh phieu nay la da xu ly hay loi
+                            if (PastMonthCancelReason.IsCanceled(paramrResult))
+                            {
+                                pastMonthCanceled = true;
+                                SetStatusDocProcess();
+                                break;
+                            }
+                            processedCount++;
 
                             success = success & resultExport;
                             if (paramrResult.Messages != null && paramrResult.Messages.Count > 0)
@@ -1087,14 +1102,19 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
                         }
 
                         #region Show message
-                        if (success)
+                        //60759: bam Huy bo ngay tu phieu dau tien (chua phieu nao duoc xu ly) thi khong co gi de bao -> khong hien thong bao.
+                        //Da co phieu xu ly truoc do thi van bao ket qua cua cac phieu do nhu binh thuong
+                        if (!pastMonthCanceled || processedCount > 0)
                         {
-                            Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
-                        }
-                        else
-                        {
-                            string Error = String.Join(",", param.Messages.ToList());
-                            Inventec.Desktop.Common.Message.MessageManager.Show(String.Join(",", Error));
+                            if (success)
+                            {
+                                Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                            }
+                            else
+                            {
+                                string Error = String.Join(",", param.Messages.ToList());
+                                Inventec.Desktop.Common.Message.MessageManager.Show(String.Join(",", Error));
+                            }
                         }
                         #endregion
 
@@ -1110,7 +1130,7 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
             }
         }
 
-        private void HuyThucXuatPrescription(long prescriptionId, ref bool success, ref CommonParam param)
+        private void HuyThucXuatPrescription(long prescriptionId, ref bool success, ref CommonParam param, ref string pastMonthReason)
         {
             try
             {
@@ -1121,7 +1141,24 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
                 if (gridControlPatient.DataSource != null)
                 {
                     var griddata = (List<HisExpMestGroupByTreatmentSDO>)gridControlPatient.DataSource;
+                    //60759: da nhap ly do o phieu truoc thi gui kem ngay (Backend bo qua ly do voi phieu khong thuoc thang da qua),
+                    //khong goi thu roi xoa thong bao (xoa se mat ca canh bao cua cac phieu da xu ly truoc do)
+                    if (!String.IsNullOrEmpty(pastMonthReason))
+                    {
+                        data.CancelReason = pastMonthReason;
+                    }
                     var apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/Unexport", ApiConsumer.ApiConsumers.MosConsumer, data, param);
+                    //60759: phieu cua thang da qua -> hoi ly do huy (1 lan cho ca loat phieu) roi goi lai
+                    if (apiresul == null && pastMonthReason == null && PastMonthCancelReason.IsNeedReason(param))
+                    {
+                        //"" = da hoi nhung nguoi dung bam Huy bo -> khong hoi lai cho cac phieu sau
+                        pastMonthReason = PastMonthCancelReason.AskReason(param) ?? "";
+                        if (!String.IsNullOrEmpty(pastMonthReason))
+                        {
+                            data.CancelReason = pastMonthReason;
+                            apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/Unexport", ApiConsumer.ApiConsumers.MosConsumer, data, param);
+                        }
+                    }
                     if (apiresul != null)
                     {
                         success = true;
@@ -1134,7 +1171,7 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
             }
         }
 
-        private void AggrExamUnexportPrescription(long prescriptionId, ref bool success, ref CommonParam param)
+        private void AggrExamUnexportPrescription(long prescriptionId, ref bool success, ref CommonParam param, ref string pastMonthReason)
         {
             try
             {
@@ -1145,7 +1182,24 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
                 if (gridControlPatient.DataSource != null)
                 {
                     var griddata = (List<HisExpMestGroupByTreatmentSDO>)gridControlPatient.DataSource;
+                    //60759: da nhap ly do o phieu truoc thi gui kem ngay (Backend bo qua ly do voi phieu khong thuoc thang da qua),
+                    //khong goi thu roi xoa thong bao (xoa se mat ca canh bao cua cac phieu da xu ly truoc do)
+                    if (!String.IsNullOrEmpty(pastMonthReason))
+                    {
+                        data.CancelReason = pastMonthReason;
+                    }
                     var apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>(RequestUriStore.HIS_EXP_MEST_AGGR_EXAM_UNEXPORT, ApiConsumer.ApiConsumers.MosConsumer, data, param);
+                    //60759: phieu cua thang da qua -> hoi ly do huy (1 lan cho ca loat phieu) roi goi lai
+                    if (apiresul == null && pastMonthReason == null && PastMonthCancelReason.IsNeedReason(param))
+                    {
+                        //"" = da hoi nhung nguoi dung bam Huy bo -> khong hoi lai cho cac phieu sau
+                        pastMonthReason = PastMonthCancelReason.AskReason(param) ?? "";
+                        if (!String.IsNullOrEmpty(pastMonthReason))
+                        {
+                            data.CancelReason = pastMonthReason;
+                            apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>(RequestUriStore.HIS_EXP_MEST_AGGR_EXAM_UNEXPORT, ApiConsumer.ApiConsumers.MosConsumer, data, param);
+                        }
+                    }
                     if (apiresul != null)
                     {
                         success = true;
@@ -1201,6 +1255,12 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
                         param.Messages = new List<string>();
                         param.BugCodes = new List<string>();
 
+                        //60759: ly do huy phieu cua thang da qua, hoi 1 lan dung cho ca loat
+                        string pastMonthReason = null;
+                        //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung ca loat, khong phai loi
+                        bool pastMonthCanceled = false;
+                        //60759: so phieu da xu ly xong (thanh cong hoac loi that) truoc khi nguoi dung bam Huy bo
+                        int processedCount = 0;
                         foreach (var item in lstExpMestIDs)
                         {
                             bool resultExport = false;
@@ -1208,12 +1268,21 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
 
                             if (HisConfigCFG.AutoCreateAggrExamExpMest == "1")
                             {
-                                AggrExamUnapprovePrescription(item, ref resultExport, ref paramrResult);
+                                AggrExamUnapprovePrescription(item, ref resultExport, ref paramrResult, ref pastMonthReason);
                             }
                             else
                             {
-                                HuyDuyetPrescription(item, ref resultExport, ref paramrResult);
+                                HuyDuyetPrescription(item, ref resultExport, ref paramrResult, ref pastMonthReason);
                             }
+                            //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung han ca loat: khong gui cac phieu con lai,
+                            //khong tinh phieu nay la da xu ly hay loi
+                            if (PastMonthCancelReason.IsCanceled(paramrResult))
+                            {
+                                pastMonthCanceled = true;
+                                SetStatusDocProcess();
+                                break;
+                            }
+                            processedCount++;
                             success = success & resultExport;
                             if (paramrResult.Messages != null && paramrResult.Messages.Count > 0)
                             {
@@ -1269,14 +1338,19 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
                         }
 
                         #region Show message
-                        if (success)
+                        //60759: bam Huy bo ngay tu phieu dau tien (chua phieu nao duoc xu ly) thi khong co gi de bao -> khong hien thong bao.
+                        //Da co phieu xu ly truoc do thi van bao ket qua cua cac phieu do nhu binh thuong
+                        if (!pastMonthCanceled || processedCount > 0)
                         {
-                            Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
-                        }
-                        else
-                        {
-                            string Error = String.Join(",", param.Messages.ToList());
-                            Inventec.Desktop.Common.Message.MessageManager.Show(String.Join(",", Error));
+                            if (success)
+                            {
+                                Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                            }
+                            else
+                            {
+                                string Error = String.Join(",", param.Messages.ToList());
+                                Inventec.Desktop.Common.Message.MessageManager.Show(String.Join(",", Error));
+                            }
                         }
                         #endregion
 
@@ -1292,7 +1366,7 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
             }
         }
 
-        private void HuyDuyetPrescription(long prescriptionId, ref bool success, ref CommonParam param)
+        private void HuyDuyetPrescription(long prescriptionId, ref bool success, ref CommonParam param, ref string pastMonthReason)
         {
             try
             {
@@ -1302,7 +1376,24 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
                 if (gridControlPatient.DataSource != null)
                 {
                     var griddata = (List<HisExpMestGroupByTreatmentSDO>)gridControlPatient.DataSource;
+                    //60759: da nhap ly do o phieu truoc thi gui kem ngay (Backend bo qua ly do voi phieu khong thuoc thang da qua),
+                    //khong goi thu roi xoa thong bao (xoa se mat ca canh bao cua cac phieu da xu ly truoc do)
+                    if (!String.IsNullOrEmpty(pastMonthReason))
+                    {
+                        data.CancelReason = pastMonthReason;
+                    }
                     var apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/Unapprove", ApiConsumer.ApiConsumers.MosConsumer, data, param);
+                    //60759: phieu cua thang da qua -> hoi ly do huy (1 lan cho ca loat phieu) roi goi lai
+                    if (apiresul == null && pastMonthReason == null && PastMonthCancelReason.IsNeedReason(param))
+                    {
+                        //"" = da hoi nhung nguoi dung bam Huy bo -> khong hoi lai cho cac phieu sau
+                        pastMonthReason = PastMonthCancelReason.AskReason(param) ?? "";
+                        if (!String.IsNullOrEmpty(pastMonthReason))
+                        {
+                            data.CancelReason = pastMonthReason;
+                            apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>("api/HisExpMest/Unapprove", ApiConsumer.ApiConsumers.MosConsumer, data, param);
+                        }
+                    }
                     if (apiresul != null)
                     {
                         success = true;
@@ -1316,7 +1407,7 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
             }
         }
 
-        private void AggrExamUnapprovePrescription(long prescriptionId, ref bool success, ref CommonParam param)
+        private void AggrExamUnapprovePrescription(long prescriptionId, ref bool success, ref CommonParam param, ref string pastMonthReason)
         {
             try
             {
@@ -1326,7 +1417,24 @@ namespace HIS.Desktop.Plugins.ApprovalPrescriptionPK
                 if (gridControlPatient.DataSource != null)
                 {
                     var griddata = (List<HisExpMestGroupByTreatmentSDO>)gridControlPatient.DataSource;
+                    //60759: da nhap ly do o phieu truoc thi gui kem ngay (Backend bo qua ly do voi phieu khong thuoc thang da qua),
+                    //khong goi thu roi xoa thong bao (xoa se mat ca canh bao cua cac phieu da xu ly truoc do)
+                    if (!String.IsNullOrEmpty(pastMonthReason))
+                    {
+                        data.CancelReason = pastMonthReason;
+                    }
                     var apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>(RequestUriStore.HIS_EXP_MEST_AGGR_EXAM_UNAPPROVE, ApiConsumer.ApiConsumers.MosConsumer, data, param);
+                    //60759: phieu cua thang da qua -> hoi ly do huy (1 lan cho ca loat phieu) roi goi lai
+                    if (apiresul == null && pastMonthReason == null && PastMonthCancelReason.IsNeedReason(param))
+                    {
+                        //"" = da hoi nhung nguoi dung bam Huy bo -> khong hoi lai cho cac phieu sau
+                        pastMonthReason = PastMonthCancelReason.AskReason(param) ?? "";
+                        if (!String.IsNullOrEmpty(pastMonthReason))
+                        {
+                            data.CancelReason = pastMonthReason;
+                            apiresul = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_EXP_MEST>(RequestUriStore.HIS_EXP_MEST_AGGR_EXAM_UNAPPROVE, ApiConsumer.ApiConsumers.MosConsumer, data, param);
+                        }
+                    }
                     if (apiresul != null)
                     {
                         success = true;

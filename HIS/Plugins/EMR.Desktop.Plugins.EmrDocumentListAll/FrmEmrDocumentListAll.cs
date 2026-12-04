@@ -74,9 +74,24 @@ namespace EMR.Desktop.Plugins.EmrDocumentListAll
             "CREATE_TIME", "CREATE_DATE", "CREATOR", "MODIFY_TIME", "MODIFIER", "IS_ACTIVE", "IS_DELETE", "IS_OUTSIDE_TREATMENT",
             "NEXT_SIGNER", "REJECTER", "REJECT_REASON", "REJECT_TIME", "COUNT_RESIGN_WAIT", "COUNT_RESIGN_FAILED", "COUNT_RESIGN_SUCCESS",
             "STORE_TIME", "DEPARTMENT_CODE", "CURRENT_DEPARTMENT_CODE", "CURRENT_DEPARTMENT_NAME",
-            "EXP_MEST_CODE", "IMP_MEST_CODE", "EXP_MEDI_STOCK_CODE", "IMP_MEDI_STOCK_CODE", "REQ_DEPARTMENT_CODE",
             "RAW_KIND", "PAPER_NAME", "WIDTH", "HEIGHT", "HIS_CODE", "CANCEL_LOGINNAME", "CANCEL_USERNAME", "CANCEL_REASON"
         };
+
+        /// <summary>
+        /// 5 cot phieu kho chi co tu script DB EMR_RS 0109 (08/08/2026). KHONG dua vao ViewColumns mac dinh:
+        /// vien DB cu (vd 2.412) se ORA-00904, backend nuot loi va tra rong. Chi gui kem khi mo tu kho,
+        /// vi che do kho (loc theo ma phieu/kho) von da can DB 0109.
+        /// </summary>
+        private static readonly List<string> ViewColumnsMediStock = new List<string>
+        {
+            "EXP_MEST_CODE", "IMP_MEST_CODE", "EXP_MEDI_STOCK_CODE", "IMP_MEDI_STOCK_CODE", "REQ_DEPARTMENT_CODE"
+        };
+
+        /// <summary>
+        /// DB EMR cua vien co 5 cot phieu kho hay khong (null = chua biet). Xin kem 5 cot ma backend tra rong
+        /// roi xin lai khong kem thi co du lieu -> DB chua chay script EMR_RS 0109 -> ghi false, tu do khong xin nua trong phien.
+        /// </summary>
+        private static bool? mediStockColumnsSupported = null;
         int startPage = 0;
         private string LoggingName = "";
         long roomId = 0;
@@ -345,10 +360,49 @@ namespace EMR.Desktop.Plugins.EmrDocumentListAll
                 ApiResultObject<List<EMR.EFMODEL.DataModels.V_EMR_DOCUMENT>> apiResult = null;
                 EMR.Filter.EmrDocumentViewFilter filter = new EMR.Filter.EmrDocumentViewFilter();
                 SetFilter(ref filter);
+                //Log de chan doan o vien: khoang ngay, so dieu kien, so cot gui, trang - KHONG log tu khoa/ma BN
+                Inventec.Common.Logging.LogSystem.Info("EmrDocumentListAll.GridPaging.filter: CREATE_DATE " + filter.CREATE_DATE_FROM + "-" + filter.CREATE_DATE_TO
+                    + ", DOCUMENT_TYPE_IDs=" + (filter.DOCUMENT_TYPE_IDs == null ? "null" : filter.DOCUMENT_TYPE_IDs.Count.ToString())
+                    + ", CURRENT_DEPARTMENT_CODEs=" + (filter.CURRENT_DEPARTMENT_CODEs == null ? "null" : filter.CURRENT_DEPARTMENT_CODEs.Count.ToString())
+                    + ", IS_OUTSIDE_TREATMENT=" + filter.IS_OUTSIDE_TREATMENT + ", IS_DELETE=" + filter.IS_DELETE
+                    + ", IS_NEXT_SIGNER_NOT_NULL=" + filter.IS_NEXT_SIGNER_NOT_NULL + ", IS_REJECTER_NOT_NULL=" + filter.IS_REJECTER_NOT_NULL
+                    + ", KEY_WORD=" + (String.IsNullOrEmpty(filter.KEY_WORD) ? "no" : "yes") + ", TREATMENT_CODE=" + (String.IsNullOrEmpty(filter.TREATMENT_CODE__EXACT) ? "no" : "yes")
+                    + ", ColumnParams=" + (filter.ColumnParams == null ? "null" : filter.ColumnParams.Count.ToString()) + ", Start=" + startPage + ", Limit=" + limit);
+                System.Diagnostics.Stopwatch swGetView = System.Diagnostics.Stopwatch.StartNew();
                 gridView1.BeginUpdate();
                 apiResult = new Inventec.Common.Adapter.BackendAdapter
                     (paramCommon).GetRO<List<EMR.EFMODEL.DataModels.V_EMR_DOCUMENT>>
                     ("api/EmrDocument/GetView", ApiConsumers.EmrConsumer, filter, HIS.Desktop.Controls.Session.SessionManager.ActionLostToken, paramCommon);
+                swGetView.Stop();
+                Inventec.Common.Logging.LogSystem.Info("EmrDocumentListAll.GridPaging.result: " + swGetView.ElapsedMilliseconds + " ms, apiResult=" + (apiResult == null ? "null" : "ok")
+                    + ", rows=" + (apiResult == null || apiResult.Data == null ? -1 : apiResult.Data.Count)
+                    + ", Count=" + (apiResult == null || apiResult.Param == null ? "null" : apiResult.Param.Count.ToString())
+                    + ", HasException=" + (apiResult == null || apiResult.Param == null ? "null" : apiResult.Param.HasException.ToString())
+                    + ", BugCodes=" + (apiResult == null || apiResult.Param == null || apiResult.Param.BugCodes == null ? "null" : String.Join(",", apiResult.Param.BugCodes))
+                    + ", Messages=" + (apiResult == null || apiResult.Param == null || apiResult.Param.Messages == null ? "null" : String.Join(" | ", apiResult.Param.Messages)));
+                //DB EMR chua co 5 cot phieu kho: backend nuot ORA-00904, tra Data=null/Count=0, khong HasException (Bach Mai 2.412, 29/10/2026).
+                //Neu da xin kem cot kho ma rong -> xin lai KHONG kem; co du lieu thi ket luan DB chua co cot, khong xin nua trong phien.
+                bool askedMediStockColumns = filter.ColumnParams != null && filter.ColumnParams.Count > ViewColumns.Count;
+                bool emptyResult = apiResult == null || apiResult.Data == null || apiResult.Data.Count == 0;
+                if (askedMediStockColumns && emptyResult && mediStockColumnsSupported != true)
+                {
+                    filter.ColumnParams = ViewColumns;
+                    CommonParam paramRetry = new CommonParam(startPage, limit);
+                    var retryResult = new Inventec.Common.Adapter.BackendAdapter(paramRetry).GetRO<List<EMR.EFMODEL.DataModels.V_EMR_DOCUMENT>>
+                        ("api/EmrDocument/GetView", ApiConsumers.EmrConsumer, filter, HIS.Desktop.Controls.Session.SessionManager.ActionLostToken, paramRetry);
+                    if (retryResult != null && retryResult.Data != null && retryResult.Data.Count > 0)
+                    {
+                        mediStockColumnsSupported = false;
+                        Inventec.Common.Logging.LogSystem.Warn("EmrDocumentListAll.GridPaging: xin kem 5 cot phieu kho thi rong, khong kem thi co " + retryResult.Data.Count
+                            + " dong -> DB EMR chua co cot (chua chay script EMR_RS 0109). Tu nay khong xin 5 cot nay nua trong phien; cac cot phieu kho tren luoi se trong.");
+                        apiResult = retryResult;
+                        paramCommon = paramRetry;
+                    }
+                }
+                else if (askedMediStockColumns && !emptyResult)
+                {
+                    mediStockColumnsSupported = true;
+                }
                 if (apiResult != null)
                 {
                     var data = apiResult.Data;
@@ -391,7 +445,10 @@ namespace EMR.Desktop.Plugins.EmrDocumentListAll
                 filter.ORDER_FIELD = "MODIFY_TIME";
                 filter.ORDER_DIRECTION = "DESC";
                 //Chi lay dung cac cot man nay dung (xem ViewColumns) -> tang ngoai cua backend khong keo ~110 cot/dong.
-                filter.ColumnParams = ViewColumns;
+                //5 cot phieu kho (chi co tu script EMR_RS 0109, 08/08/2026): xin kem khi mo tu kho va DB chua bi danh dau khong ho tro.
+                //DB chua co cot -> backend nuot ORA-00904 tra rong -> GridPaging xin lai khong kem va ghi nho (mediStockColumnsSupported).
+                bool withMediStockColumns = IsOpenFromMediStock() && mediStockColumnsSupported != false;
+                filter.ColumnParams = withMediStockColumns ? ViewColumns.Concat(ViewColumnsMediStock).ToList() : ViewColumns;
 
                 if (!String.IsNullOrEmpty(txtKeyWord.Text))
                 {
@@ -1542,6 +1599,8 @@ namespace EMR.Desktop.Plugins.EmrDocumentListAll
 
                 dtCreateTimeFrom.DateTime = startDate;
                 dtCreateTimeTo.DateTime = endDate;
+                Inventec.Common.Logging.LogSystem.Info("EmrDocumentListAll.SetDefaultValueControl: DAY_NUMBER=" + EMR.Desktop.Plugins.EmrDocumentListAll.Config.ConfigKey.ListAllDayNumber
+                    + ", range=" + startDate.ToString("yyyyMMdd") + "-" + endDate.ToString("yyyyMMdd") + ", roomTypeId=" + this.roomTypeId + ", chkOtherDocuments=" + chkOtherDocuments.Checked + "/enabled=" + chkOtherDocuments.Enabled);
 
                 txtKeyWord.Focus();
             }

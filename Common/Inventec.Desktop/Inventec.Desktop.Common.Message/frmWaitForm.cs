@@ -21,6 +21,7 @@ using System.ComponentModel;
 using System.Data;
 using System.Drawing;
 using System.Text;
+using System.Threading;
 using System.Windows.Forms;
 using DevExpress.XtraWaitForm;
 using Inventec.Desktop.Common.LibraryMessage;
@@ -29,6 +30,11 @@ namespace Inventec.Desktop.Common.Message
 {
     public partial class frmWaitForm : WaitForm
     {
+        /// <summary>
+        /// Luồng tạo form (luồng splash của DevExpress). Chỉ luồng này được tạo handle cho form.
+        /// </summary>
+        private readonly int ownerThreadId = Thread.CurrentThread.ManagedThreadId;
+
         public frmWaitForm()
         {
             InitializeComponent();
@@ -39,6 +45,46 @@ namespace Inventec.Desktop.Common.Message
         {
             this.progressPanel1.FrameCount = frameCount;
         }
+
+        #region Thread safety (HTBC-220)
+
+        /// <summary>
+        /// Form chờ chạy trên luồng splash riêng. Nếu luồng khác (luồng UI, luồng đếm giờ của WaitingManager)
+        /// chạm vào Handle đúng lúc luồng splash vừa hủy cửa sổ thì WinForms sẽ tạo lại handle trên luồng lạ;
+        /// khi đó luồng splash gọi Dispose() trong lúc cờ "đang tạo handle" còn bật -> InvalidOperationException
+        /// trên luồng nền -> .NET kết thúc tiến trình HIS.exe. Chặn tạo handle từ luồng khác luồng sở hữu.
+        /// </summary>
+        protected override void CreateHandle()
+        {
+            if (Thread.CurrentThread.ManagedThreadId != ownerThreadId)
+            {
+                Inventec.Common.Logging.LogSystem.Warn("frmWaitForm: bo qua CreateHandle tu luong " + Thread.CurrentThread.ManagedThreadId + " (luong so huu " + ownerThreadId + ")");
+                return;
+            }
+            base.CreateHandle();
+        }
+
+        /// <summary>
+        /// DevExpress gọi Dispose() ở finally của luồng splash; exception tại đây không ai bắt và làm chết HIS.exe.
+        /// </summary>
+        protected override void Dispose(bool disposing)
+        {
+            try
+            {
+                if (disposing && (components != null))
+                {
+                    components.Dispose();
+                }
+                base.Dispose(disposing);
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Warn("frmWaitForm.Dispose loi (da bo qua de khong tat phan mem). Luong " + Thread.CurrentThread.ManagedThreadId, ex);
+            }
+        }
+
+        #endregion
+
         #region Overrides
 
         public override void SetCaption(string caption)

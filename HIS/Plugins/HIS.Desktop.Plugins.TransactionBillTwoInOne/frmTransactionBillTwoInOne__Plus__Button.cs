@@ -81,20 +81,29 @@ namespace HIS.Desktop.Plugins.TransactionBillTwoInOne
         {
             try
             {
+                Base.SaveTrace.Start("Luu (btnSave), nut dang bat=" + btnSave.Enabled);
                 //Phan bo bao hiem bao lanh dang chan thanh toan (ca khi goi tu phim tat)
                 if (this.CheckFundAllocationLocked())
+                {
+                    Base.SaveTrace.Step("DUNG: phan bo bao hiem bao lanh dang chan");
                     return;
+                }
                 if (!CheckValidTienCkQt())
                 {
+                    Base.SaveTrace.Step("DUNG: CheckValidTienCkQt khong qua (tien CK/QT)");
                     return;
                 }
                 if (!btnSave.Enabled)
+                {
+                    Base.SaveTrace.Step("DUNG: nut Luu dang bi tat (Enabled=false) -> bam khong co tac dung");
                     return;
+                }
                 SetEnableButtonSave(false);
                 ValidControl();
                 positionHandleControl = -1;
                 if (!dxValidationProvider1.Validate())
                 {
+                    Base.SaveTrace.InvalidControls(dxValidationProvider1);
                     SetEnableButtonSave(true);
                     return;
                 }
@@ -105,11 +114,14 @@ namespace HIS.Desktop.Plugins.TransactionBillTwoInOne
                 this.lastRepayTransactionForRefund = null;
                 CommonParam param = new CommonParam();
                 bool success = false;
+                Base.SaveTrace.Step("goi ProcessSave");
                 ProcessSave(ref param, ref success);
+                Base.SaveTrace.Step("xong ProcessSave: success=" + success + ", messages=" + (param.Messages != null ? string.Join(" | ", param.Messages) : "") + ", nut Luu bat=" + btnSave.Enabled);
                 WaitingManager.Hide();
                 if (success)
                 {
                     MessageManager.Show(this, param, success);
+                    Base.SaveTrace.Step("in THPK");
                     InTHPK();
                     OpenRefundByTransferIfNeeded();
                 }
@@ -119,10 +131,12 @@ namespace HIS.Desktop.Plugins.TransactionBillTwoInOne
                 }
                 SessionManager.ProcessTokenLost(param);
                 btnNew.Focus();
+                Base.SaveTrace.Step("KET THUC btnSave");
             }
             catch (Exception ex)
             {
                 WaitingManager.Hide();
+                Base.SaveTrace.Step("LOI btnSave: " + ex.GetType().Name + " - " + ex.Message);
                 Inventec.Common.Logging.LogSystem.Error(ex);
             }
         }
@@ -131,15 +145,23 @@ namespace HIS.Desktop.Plugins.TransactionBillTwoInOne
         {
             try
             {
+                Base.SaveTrace.Start("Luu in (btnSavePrint), nut dang bat=" + btnSavePrint.Enabled);
                 if (this.CheckFundAllocationLocked())
+                {
+                    Base.SaveTrace.Step("DUNG: phan bo bao hiem bao lanh dang chan");
                     return;
+                }
                 if (!btnSavePrint.Enabled)
+                {
+                    Base.SaveTrace.Step("DUNG: nut Luu in dang bi tat (Enabled=false) -> bam khong co tac dung");
                     return;
+                }
                 SetEnableButtonSave(false);
                 ValidControl();
                 positionHandleControl = -1;
                 if (!dxValidationProvider1.Validate())
                 {
+                    Base.SaveTrace.InvalidControls(dxValidationProvider1);
                     SetEnableButtonSave(true);
                     return;
                 }
@@ -150,7 +172,9 @@ namespace HIS.Desktop.Plugins.TransactionBillTwoInOne
                 this.lastRepayTransactionForRefund = null;
                 CommonParam param = new CommonParam();
                 bool success = false;
+                Base.SaveTrace.Step("goi ProcessSave");
                 ProcessSave(ref param, ref success);
+                Base.SaveTrace.Step("xong ProcessSave: success=" + success + ", messages=" + (param.Messages != null ? string.Join(" | ", param.Messages) : "") + ", nut Luu in bat=" + btnSavePrint.Enabled);
                 if (success)
                 {
                     this.onClickBienLaiThanhToan(null, null);
@@ -271,9 +295,16 @@ namespace HIS.Desktop.Plugins.TransactionBillTwoInOne
         {
             try
             {
+                Base.SaveTrace.Step("ProcessSave vao: soDongBienLai=" + (listRecieptData != null ? listRecieptData.Count : -1)
+                    + ", soDongHoaDon=" + (listInvoiceData != null ? listInvoiceData.Count : -1)
+                    + ", khongThuBienLai=" + checkNotReciept.Checked + ", khongThuHoaDon=" + checkNotInvoice.Checked
+                    + ", soBienLai=" + Base.SaveTrace.Value(cboRecieptAccountBook.EditValue) + ", soHoaDon=" + Base.SaveTrace.Value(cboInvoiceAccountBook.EditValue)
+                    + ", httt=" + Base.SaveTrace.Value(cboPayForm.EditValue) + ", htttBienLai=" + Base.SaveTrace.Value(cboPayformReceipt.EditValue) + ", htttHoaDon=" + Base.SaveTrace.Value(cboPayFormInvoice.EditValue)
+                    + ", tongBienLai=" + totalReciept + ", tongHoaDon=" + totalInvoice + ", canThu=" + lblCanThu.Text + ", luuKy=" + isLuuKy);
                 //Moi loi vao luu deu qua day: phan bo bao hiem bao lanh dang chan thi khong goi CreateBillTwoBook
                 if (this.IsFundAllocationLocked())
                 {
+                    Base.SaveTrace.Step("DUNG ProcessSave: phan bo bao hiem bao lanh dang chan");
                     param.Messages.Add(this.GetFundAllocationLockMessage());
                     success = false;
                     return;
@@ -282,6 +313,7 @@ namespace HIS.Desktop.Plugins.TransactionBillTwoInOne
                 string discountReasonError;
                 if (!ValidateDiscountReasonLength(out discountReasonError))
                 {
+                    Base.SaveTrace.Step("DUNG ProcessSave: ly do chiet khau qua 250 ky tu");
                     WaitingManager.Hide();
                     XtraMessageBox.Show(this, discountReasonError, "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     SetEnableButtonSave(true);   // bật lại nút (validate fail không được để nút disable)
@@ -294,6 +326,7 @@ namespace HIS.Desktop.Plugins.TransactionBillTwoInOne
                     WaitingManager.Hide();
                     if (tongTienBaoLanh > guaranteeInfo.GUARANTEE_BALANCE)
                     {
+                        Base.SaveTrace.Step("DUNG ProcessSave: tien bao lanh vuot han muc");
                         XtraMessageBox.Show(this, "Số tiền cần bảo lãnh lớn hơn hạn mức bảo lãnh",
                          "Thông báo",
                          MessageBoxButtons.OK,
@@ -305,7 +338,10 @@ namespace HIS.Desktop.Plugins.TransactionBillTwoInOne
                     }
                 }
                 if (!CheckBaoLanh())
+                {
+                    Base.SaveTrace.Step("DUNG ProcessSave: CheckBaoLanh khong qua");
                     return;
+                }
                 //List<HisTransactionBillSDO> listSdo = new List<HisTransactionBillSDO>();
                 HisTransactionBillTwoBookSDO billTwoBookSDO = new HisTransactionBillTwoBookSDO();
                 V_HIS_ACCOUNT_BOOK recieptAccBook = null;
@@ -314,21 +350,36 @@ namespace HIS.Desktop.Plugins.TransactionBillTwoInOne
                 if ((listInvoiceData == null || listInvoiceData.Count <= 0) && (listRecieptData == null || listRecieptData.Count <= 0))
                 {
                     success = false;
+                    Base.SaveTrace.Step("DUNG ProcessSave: chua chon dich vu de thanh toan");
                     param.Messages.Add(Base.ResourceMessageLang.NguoiDungChuaChonDichVuDeThanhToan);
                     return;
                 }
                 if (listRecieptData != null && listRecieptData.Count > 0 && !checkNotReciept.Checked)
                 {
-                    if (cboRecieptAccountBook.EditValue == null || cboPayForm.EditValue == null || cboPayformReceipt.EditValue == null) return;
-                    if (!GetSdoReciept(param, ref billTwoBookSDO, ref recieptAccBook, listRecieptData))
+                    if (cboRecieptAccountBook.EditValue == null || cboPayForm.EditValue == null || cboPayformReceipt.EditValue == null)
+                    {
+                        Base.SaveTrace.Step("DUNG ProcessSave (KHONG BAO GI CHO NGUOI DUNG): bien lai thieu so/hinh thuc - soBienLai=" + Base.SaveTrace.Value(cboRecieptAccountBook.EditValue) + ", httt=" + Base.SaveTrace.Value(cboPayForm.EditValue) + ", htttBienLai=" + Base.SaveTrace.Value(cboPayformReceipt.EditValue));
                         return;
+                    }
+                    if (!GetSdoReciept(param, ref billTwoBookSDO, ref recieptAccBook, listRecieptData))
+                    {
+                        Base.SaveTrace.Step("DUNG ProcessSave: GetSdoReciept khong qua, messages=" + (param.Messages != null ? string.Join(" | ", param.Messages) : ""));
+                        return;
+                    }
                 }
 
                 if (listInvoiceData != null && listInvoiceData.Count > 0 && !checkNotInvoice.Checked)
                 {
-                    if (cboInvoiceAccountBook.EditValue == null || cboPayForm.EditValue == null || cboPayFormInvoice.EditValue == null) return;
-                    if (!GetSdoInvoice(param, ref billTwoBookSDO, ref invoiceAccBook, listInvoiceData))
+                    if (cboInvoiceAccountBook.EditValue == null || cboPayForm.EditValue == null || cboPayFormInvoice.EditValue == null)
+                    {
+                        Base.SaveTrace.Step("DUNG ProcessSave (KHONG BAO GI CHO NGUOI DUNG): hoa don thieu so/hinh thuc - soHoaDon=" + Base.SaveTrace.Value(cboInvoiceAccountBook.EditValue) + ", httt=" + Base.SaveTrace.Value(cboPayForm.EditValue) + ", htttHoaDon=" + Base.SaveTrace.Value(cboPayFormInvoice.EditValue));
                         return;
+                    }
+                    if (!GetSdoInvoice(param, ref billTwoBookSDO, ref invoiceAccBook, listInvoiceData))
+                    {
+                        Base.SaveTrace.Step("DUNG ProcessSave: GetSdoInvoice khong qua, messages=" + (param.Messages != null ? string.Join(" | ", param.Messages) : ""));
+                        return;
+                    }
                 }
 
 
@@ -641,7 +692,9 @@ namespace HIS.Desktop.Plugins.TransactionBillTwoInOne
 
                     LogSystem.Debug(LogUtil.TraceData("billTwoBookSDO", billTwoBookSDO));
 
+                    Base.SaveTrace.Step("goi API CreateBillTwoBook");
                     var rs = new BackendAdapter(param).Post<List<V_HIS_TRANSACTION>>("api/HisTransaction/CreateBillTwoBook", ApiConsumers.MosConsumer, billTwoBookSDO, param);
+                    Base.SaveTrace.Step("xong API CreateBillTwoBook: soGiaoDich=" + (rs == null ? "null" : rs.Count.ToString()));
 
                     // DEBUG (tạm) — dump phản hồi backend để biết chi tiết đằng sau "MOS005" (Messages/BugCodes/HasException).
                     Inventec.Common.Logging.LogSystem.Info(
@@ -688,7 +741,11 @@ namespace HIS.Desktop.Plugins.TransactionBillTwoInOne
                                 //Tao hoa don dien thu ben thu3
                                 ElectronicBillResult electronicBillResult = null;
                                 if ((long)cboPayForm.EditValue != IMSys.DbConfig.HIS_RS.HIS_PAY_FORM.ID__QR || (long)cboPayformReceipt.EditValue != IMSys.DbConfig.HIS_RS.HIS_PAY_FORM.ID__QR || (long)cboPayFormInvoice.EditValue != IMSys.DbConfig.HIS_RS.HIS_PAY_FORM.ID__QR)
+                                {
+                                    Base.SaveTrace.Step("goi tao HDDT cho giao dich ID=" + item.ID);
                                     electronicBillResult = TaoHoaDonDienTuBenThu3CungCap(item);
+                                    Base.SaveTrace.Step("xong tao HDDT giao dich ID=" + item.ID + ": success=" + (electronicBillResult != null && electronicBillResult.Success) + ", soHD=" + (electronicBillResult != null ? electronicBillResult.InvoiceNumOrder : "null"));
+                                }
                                 if (((long)cboPayForm.EditValue != IMSys.DbConfig.HIS_RS.HIS_PAY_FORM.ID__QR || (long)cboPayFormInvoice.EditValue != IMSys.DbConfig.HIS_RS.HIS_PAY_FORM.ID__QR || (long)cboPayformReceipt.EditValue != IMSys.DbConfig.HIS_RS.HIS_PAY_FORM.ID__QR) && (electronicBillResult == null || !electronicBillResult.Success))
                                 {
                                     param.Messages.Add("Tạo hóa đơn điện tử thất bại");
@@ -717,6 +774,7 @@ namespace HIS.Desktop.Plugins.TransactionBillTwoInOne
                                     sdo.Id = item.ID;
                                     sdo.InvoiceLookupCode = electronicBillResult.InvoiceLookupCode;
                                     var apiResult = new BackendAdapter(paramUpdate).Post<bool>("api/HisTransaction/UpdateInvoiceInfo", ApiConsumers.MosConsumer, sdo, paramUpdate);
+                                    Base.SaveTrace.Step("xong API UpdateInvoiceInfo giao dich ID=" + item.ID + ": " + apiResult);
                                     if (apiResult)
                                     {
                                         //Ghi tra day du thong tin hoa don dien tu vao object dang giu tren form,
@@ -2246,10 +2304,17 @@ namespace HIS.Desktop.Plugins.TransactionBillTwoInOne
         {
             try
             {
+                Base.SaveTrace.Start("Luu ky (BtnSaveAndSign), nut dang bat=" + BtnSaveAndSign.Enabled);
                 if (this.CheckFundAllocationLocked())
+                {
+                    Base.SaveTrace.Step("DUNG: phan bo bao hiem bao lanh dang chan");
                     return;
+                }
                 if (!BtnSaveAndSign.Enabled)
+                {
+                    Base.SaveTrace.Step("DUNG: nut Luu ky dang bi tat (Enabled=false) -> bam khong co tac dung");
                     return;
+                }
                 //if ((long)cboPayForm.EditValue != IMSys.DbConfig.HIS_RS.HIS_PAY_FORM.ID__QR && MessageBox.Show(this,"Thanh toán QR chưa thể tự động tạo hóa đơn điện tử, bạn có muốn tiếp tục?","Thông báo", MessageBoxButtons.YesNo) == DialogResult.No)
                 //{
                 //    isCreateQRContinue = false;
@@ -2260,12 +2325,14 @@ namespace HIS.Desktop.Plugins.TransactionBillTwoInOne
                 positionHandleControl = -1;
                 if (!dxValidationProvider1.Validate())
                 {
+                    Base.SaveTrace.InvalidControls(dxValidationProvider1);
                     SetEnableButtonSave(true);
                     return;
                 }
                 ClearValidate();
                 if (!this.CheckHastInvoiceCancel())
                 {
+                    Base.SaveTrace.Step("DUNG: CheckHastInvoiceCancel khong qua");
                     SetEnableButtonSave(true);
                     return;
                 }
@@ -2274,7 +2341,9 @@ namespace HIS.Desktop.Plugins.TransactionBillTwoInOne
                 isLuuKy = true;
                 CommonParam param = new CommonParam();
                 bool success = false;
+                Base.SaveTrace.Step("goi ProcessSave");
                 ProcessSave(ref param, ref success);
+                Base.SaveTrace.Step("xong ProcessSave: success=" + success + ", messages=" + (param.Messages != null ? string.Join(" | ", param.Messages) : "") + ", nut Luu ky bat=" + BtnSaveAndSign.Enabled);
                 WaitingManager.Hide();
                 if (success)
                 {
@@ -2282,19 +2351,24 @@ namespace HIS.Desktop.Plugins.TransactionBillTwoInOne
                     {
                         int sleepTime = (int)(HisConfig.ElectronicInvoicePublishingDelayTime * 1000);
                         Inventec.Common.Logging.LogSystem.Debug("ElectronicInvoicePublishingDelayTime: " + sleepTime);
+                        Base.SaveTrace.Step("cho " + sleepTime + "ms (ElectronicInvoicePublishingDelayTime) roi in HDDT");
                         System.Threading.Thread.Sleep(sleepTime);
                         this.onClickInHoaDonDienTuBienLai(null, null);
                         this.onClickInHoaDonDienTuHoaDon(null, null);
+                        Base.SaveTrace.Step("xong in HDDT");
                     }
                     InTHPK();
+                    Base.SaveTrace.Step("xong in THPK");
                 }
 
                 MessageManager.Show(this, param, success);
                 SessionManager.ProcessTokenLost(param);
+                Base.SaveTrace.Step("KET THUC Luu ky");
             }
             catch (Exception ex)
             {
                 WaitingManager.Hide();
+                Base.SaveTrace.Step("LOI Luu ky: " + ex.GetType().Name + " - " + ex.Message);
                 Inventec.Common.Logging.LogSystem.Error(ex);
             }
         }

@@ -161,6 +161,7 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="PastMonthCancelReason.cs" />
     <Compile Include="Base\ControlCode.cs" />
     <Compile Include="Base\ExportListCodeRDO.cs" />
     <Compile Include="Base\GlobalStore.cs" />

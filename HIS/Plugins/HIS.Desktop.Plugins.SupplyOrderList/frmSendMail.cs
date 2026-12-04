@@ -21,6 +21,11 @@ namespace HIS.Desktop.Plugins.SupplyOrderList
 
         public HisSupplyOrderSendMailSDO Result { get; private set; }
 
+        /// <summary>
+        /// Người dùng chọn đính kèm Đơn đặt hàng (Mps000528, PDF). Tệp do màn danh sách sinh sau khi đóng form
+        /// </summary>
+        public bool AttachOrder { get; private set; }
+
         public frmSendMail()
         {
             InitializeComponent();
@@ -45,10 +50,12 @@ namespace HIS.Desktop.Plugins.SupplyOrderList
                 this.lblHint.Text = ResourceLanguageManager.Get("frmSendMail.lblHint.Text");
                 this.btnSend.Text = ResourceLanguageManager.Get("frmSendMail.btnSend.Text");
                 this.btnCancel.Text = ResourceLanguageManager.Get("frmSendMail.btnCancel.Text");
+                this.chkAttach.Checked = true;
                 if (this.order == null)
                 {
                     return;
                 }
+                this.chkAttach.Text = string.Format(ResourceLanguageManager.Get("frmSendMail.chkAttach.Text"), UCSupplyOrderList.GetAttachmentName(this.order.SUPPLY_ORDER_CODE));
                 this.txtTo.Text = !String.IsNullOrWhiteSpace(this.order.LAST_MAIL_TO) ? this.order.LAST_MAIL_TO : this.order.SUPPLIER_EMAIL;
                 this.txtSubject.Text = string.Format(ResourceLanguageManager.Get("frmSendMail.Subject"), this.order.SUPPLY_ORDER_CODE, this.order.MEDI_STOCK_NAME);
                 this.memoBody.Text = this.BuildBody();
@@ -138,6 +145,7 @@ namespace HIS.Desktop.Plugins.SupplyOrderList
                 sdo.Subject = this.txtSubject.Text.Trim();
                 sdo.Body = this.memoBody.Text;
                 this.Result = sdo;
+                this.AttachOrder = this.chkAttach.Checked;
                 this.DialogResult = DialogResult.OK;
                 this.Close();
             }

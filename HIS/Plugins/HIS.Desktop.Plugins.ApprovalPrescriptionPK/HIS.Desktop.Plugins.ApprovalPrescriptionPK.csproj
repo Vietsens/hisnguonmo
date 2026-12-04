@@ -137,6 +137,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="PastMonthCancelReason.cs" />
     <Compile Include="ADO\ErrorADO.cs" />
     <Compile Include="ADO\HoSoADO.cs" />
     <Compile Include="ADO\PrescriptionADO.cs" />

@@ -239,6 +239,7 @@
     <Compile Include="ADO\VHisSereServADO.cs" />
     <Compile Include="Base\ResourceLangManager.cs" />
     <Compile Include="Base\ResourceMessageLang.cs" />
+    <Compile Include="Base\SaveTrace.cs" />
     <Compile Include="Config\HisConfig.cs" />
     <Compile Include="Config\MappingErrorTHE.cs" />
     <Compile Include="Config\TransactionBillConfig.cs" />
