@@ -130,7 +130,10 @@ namespace HIS.Desktop.Plugins.BedHistory
                         {
                             this.ExecuteTotalDateTimeBed(bedServiceTypes, ref result);
                         }
-                        if (IsShareBed == "1")
+                        // Tu dong nam ghep (viec 56265): SHARE_COUNT cua tung doan giuong da duoc tinh dung khi luu,
+                        // ExecuteTotalDateTimeBed da lay theo SHARE_COUNT -> khong dem lai theo so ban ghi giuong
+                        // (moi benh nhan bi tach nhieu doan nen dem ban ghi se ra thua, vd 3 nguoi thanh 5)
+                        if (IsShareBed == "1" && !this.IsAutoShareBedOn)
                         {
                             foreach (var item in result)
                             {

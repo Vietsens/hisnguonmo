@@ -192,11 +192,18 @@ namespace HIS.Desktop.Plugins.BedHistory
             if (bedLogs == null || bedLogs.Count == 0)
                 return;
 
+            // Doan giuong tach tu dong bat dau sau gio ket thuc doan truoc 1 phut (vien yeu cau de 2 dong khong trung gio).
+            // Khi dem, doan nay coi nhu bat dau dung gio ket thuc doan truoc cua cung benh nhan, khong thi phut ho do
+            // bi tinh la benh nhan roi giuong va nhung nguoi con lai bi tach sai.
+            Dictionary<long, long> effectiveStartById = this.GetEffectiveStartTimes(bedLogs);
+            Func<HIS_BED_LOG, long> effectiveStart = o => effectiveStartById.ContainsKey(o.ID) ? effectiveStartById[o.ID] : o.START_TIME;
+
             List<long> points = new List<long>() { fromTime };
             foreach (var bedLog in bedLogs)
             {
-                if (bedLog.START_TIME > fromTime && (!toTime.HasValue || bedLog.START_TIME < toTime.Value))
-                    points.Add(bedLog.START_TIME);
+                long start = effectiveStart(bedLog);
+                if (start > fromTime && (!toTime.HasValue || start < toTime.Value))
+                    points.Add(start);
                 if (bedLog.FINISH_TIME.HasValue && bedLog.FINISH_TIME.Value > fromTime && (!toTime.HasValue || bedLog.FINISH_TIME.Value < toTime.Value))
                     points.Add(bedLog.FINISH_TIME.Value);
             }
@@ -204,7 +211,7 @@ namespace HIS.Desktop.Plugins.BedHistory
 
             foreach (long point in points)
             {
-                List<HIS_BED_LOG> activeLogs = bedLogs.Where(o => o.START_TIME <= point && (!o.FINISH_TIME.HasValue || o.FINISH_TIME.Value > point)).ToList();
+                List<HIS_BED_LOG> activeLogs = bedLogs.Where(o => effectiveStart(o) <= point && (!o.FINISH_TIME.HasValue || o.FINISH_TIME.Value > point)).ToList();
                 long patientCount = activeLogs.Select(o => o.TREATMENT_BED_ROOM_ID).Distinct().Count();
                 // Nam mot minh giu SHARE_COUNT = null nhu ban ghi nam don binh thuong
                 long? shareCount = patientCount > 1 ? (long?)patientCount : null;
@@ -225,7 +232,7 @@ namespace HIS.Desktop.Plugins.BedHistory
                     }
 
                     string error = null;
-                    if (bedLog.START_TIME == point)
+                    if (effectiveStart(bedLog) == point)
                     {
                         HIS_BED_LOG toUpdate = this.CloneBedLog(bedLog);
                         toUpdate.SHARE_COUNT = shareCount;
@@ -250,9 +257,14 @@ namespace HIS.Desktop.Plugins.BedHistory
                             continue;
                         }
 
+                        // Doan moi bat dau sau moc 1 phut; doan cu qua ngan (ket thuc trong vong 1 phut sau moc) thi giu dung moc
+                        long newStartTime = this.AddOneMinute(point);
+                        if (oldFinishTime.HasValue && oldFinishTime.Value <= newStartTime)
+                            newStartTime = point;
+
                         HIS_BED_LOG toCreate = this.CloneBedLog(bedLog);
                         toCreate.ID = 0;
-                        toCreate.START_TIME = point;
+                        toCreate.START_TIME = newStartTime;
                         toCreate.FINISH_TIME = oldFinishTime;
                         toCreate.SHARE_COUNT = shareCount;
                         HIS_BED_LOG created = this.SaveBedLogByAutoShareBed(toCreate, ref error);
@@ -273,9 +285,38 @@ namespace HIS.Desktop.Plugins.BedHistory
                         changedLogs.Add(bedLog);
                         changedLogs.Add(created);
                         bedLogs.Add(created);
+                        effectiveStartById[created.ID] = point;
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Gio bat dau dung de dem cua cac doan giuong: doan bat dau dung 1 phut sau gio ket thuc doan truoc cua cung
+        /// benh nhan (cung TREATMENT_BED_ROOM_ID) thi lay gio ket thuc doan truoc. Doan khac khong co trong ket qua.
+        /// </summary>
+        private Dictionary<long, long> GetEffectiveStartTimes(List<HIS_BED_LOG> bedLogs)
+        {
+            Dictionary<long, long> result = new Dictionary<long, long>();
+            foreach (var group in bedLogs.GroupBy(o => o.TREATMENT_BED_ROOM_ID))
+            {
+                HIS_BED_LOG previous = null;
+                foreach (var bedLog in group.OrderBy(o => o.START_TIME))
+                {
+                    if (previous != null && previous.FINISH_TIME.HasValue && bedLog.START_TIME == this.AddOneMinute(previous.FINISH_TIME.Value))
+                        result[bedLog.ID] = previous.FINISH_TIME.Value;
+                    previous = bedLog;
+                }
+            }
+            return result;
+        }
+
+        private long AddOneMinute(long time)
+        {
+            DateTime? dateTime = Inventec.Common.DateTime.Convert.TimeNumberToSystemDateTime(time);
+            if (!dateTime.HasValue)
+                return time;
+            return Inventec.Common.DateTime.Convert.SystemDateTimeToTimeNumber(dateTime.Value.AddMinutes(1)) ?? time;
         }
 
         private bool IsSameShareCount(long? shareCount1, long? shareCount2)
