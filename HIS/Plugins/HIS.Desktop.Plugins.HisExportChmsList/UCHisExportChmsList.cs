@@ -1311,7 +1311,11 @@ namespace HIS.Desktop.Plugins.HisExportChmsList
 
                             WaitingManager.Hide();
                             #region Show message
-                            Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                            //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung im lang, khong hien thong bao
+                            if (!PastMonthCancelReason.IsCanceled(param))
+                            {
+                                Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                            }
                             #endregion
 
                             #region Process has exception
@@ -1350,7 +1354,11 @@ namespace HIS.Desktop.Plugins.HisExportChmsList
 
                             WaitingManager.Hide();
                             #region Show message
-                            Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                            //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung im lang, khong hien thong bao
+                            if (!PastMonthCancelReason.IsCanceled(param))
+                            {
+                                Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                            }
                             #endregion
 
                             #region Process has exception
@@ -2059,7 +2067,11 @@ namespace HIS.Desktop.Plugins.HisExportChmsList
                     }
                     WaitingManager.Hide();
                     #region Show message
-                    MessageManager.Show(this.ParentForm, param, success);
+                    //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung im lang, khong hien thong bao
+                    if (!PastMonthCancelReason.IsCanceled(param))
+                    {
+                        MessageManager.Show(this.ParentForm, param, success);
+                    }
                     #endregion
 
                     #region Process has exception

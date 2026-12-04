@@ -337,6 +337,18 @@ namespace HIS.Desktop.Plugins.KskSyncList
             return false;
         }
 
+        /// <summary>
+        /// Lý do không đẩy hồ sơ khi ký HSM mà bác sĩ kết luận chưa khai chứng thư (QĐ 3670/QĐ-BYT bắt buộc
+        /// CKS_NGUOI_KET_LUAN).
+        /// </summary>
+        internal static string BuildConcluderNoCertReason(string concluderLoginname)
+        {
+            return "KHÔNG đẩy hồ sơ — bác sĩ kết luận "
+                + (string.IsNullOrEmpty(concluderLoginname) ? "(không rõ tài khoản)" : concluderLoginname)
+                + " chưa có chứng thư ký số HSM nên bản tin thiếu chữ ký người kết luận (bắt buộc theo Quyết định"
+                + " 3670/QĐ-BYT). Khai chứng thư ký số cho bác sĩ rồi đồng bộ lại.";
+        }
+
         /// <summary>Kết quả LƯU trạng thái của lần PushList gần nhất (UI đọc để báo).</summary>
         internal bool SaveAllOk { get; private set; }
         internal string SaveError { get; private set; }
@@ -514,6 +526,7 @@ namespace HIS.Desktop.Plugins.KskSyncList
                         {
                             Func<string, string> dataSigner = null;
                             string concluderLogin = null;       // người kết luận cần ký thẻ (null = không ký thẻ này)
+                            string concluderNoCertReason = null; // ký HSM mà người kết luận chưa có chứng thư -> không đẩy
                             bool concluderSignFailed = false;   // ký thẻ người kết luận lỗi khi dựng bản tin hồ sơ này
                             if (signer != null && signer.IsUsbToken)
                             {
@@ -548,7 +561,12 @@ namespace HIS.Desktop.Plugins.KskSyncList
                                     + " chung thu HSM={3}",
                                     i + 1, SafeString(GetProp(rowList[i], "TDL_TREATMENT_CODE")),
                                     string.IsNullOrEmpty(cl) ? "(trong)" : cl,
-                                    (emrLocal != null) ? "co -> se ky" : "KHONG -> bo qua the"));
+                                    (emrLocal != null) ? "co -> se ky" : "KHONG -> KHONG day ho so (QD 3670)"));
+                                // QĐ 3670/QĐ-BYT: CKS_NGUOI_KET_LUAN BẮT BUỘC. Người kết luận chưa khai chứng thư HSM
+                                // (không có EMR_SIGNER có PCA_SERIAL) thì không ký được thẻ -> KHÔNG đẩy hồ sơ lên cổng nào
+                                // (trước đây chỉ ký CKS_BENH_VIEN rồi vẫn đẩy, thẻ người kết luận rỗng).
+                                if (emrLocal == null)
+                                    concluderNoCertReason = BuildConcluderNoCertReason(cl);
                                 // Ký CKS_NGUOI_KET_LUAN (ký hộ bằng phiên đã lưu của người kết luận) TRƯỚC, rồi CKS_BENH_VIEN.
                                 // Ký người kết luận lỗi -> trả null: thư viện / VLG / KDLSK không đẩy bản tin chưa ký.
                                 dataSigner = xml =>
@@ -566,6 +584,7 @@ namespace HIS.Desktop.Plugins.KskSyncList
                             // Người kết luận đã ký lỗi trong lượt này (thường do chưa có phiên ký) -> không dựng,
                             // không đẩy hồ sơ lên cổng nào; lượt đồng bộ sau thử lại.
                             string concluderBlockReason = (signer != null) ? signer.GetConcluderFailReason(concluderLogin) : null;
+                            if (concluderBlockReason == null) concluderBlockReason = concluderNoCertReason;
                             // ĐẨY ĐÚNG 1 HỒ SƠ.
                             // ===== VLG PRE-GATE: sai dữ liệu bắt buộc / vượt độ dài QĐ 2062 -> CHẶN CỨNG,
                             // KHÔNG đồng bộ lên BẤT KỲ cổng nào (không đẩy BYT/HSSK/HOC/HCC/SYT). Chỉ áp
@@ -1684,6 +1703,11 @@ namespace HIS.Desktop.Plugins.KskSyncList
                     MaCskcb = (branch != null) ? (branch.HEIN_MEDI_ORG_CODE ?? "") : "", // MA_CSKCB thật theo BRANCH_ID
                     MaGtinCskcb = maGtinCskcb,
                     MaLoaiKcb = ResolveMaLoaiKcb(trea, ListOrNull(chronicServByTr, tr), ListOrNull(alterByTr, tr), keyKsk),
+                    // XML2.SO_KSK (QĐ 3670/QĐ-BYT): mẫu lái xe gửi số form KSK lái xe theo Đề án 06 mà view đã chọn
+                    // (KSK_RECORD_CODE = KSK_DRIVER_CODE / KSK_PERIOD_DRIVER_CODE). Mẫu khác để trống: thư viện tự lấy
+                    // số thứ tự KSK của bảng khám đúng mẫu.
+                    SoKsk = (ToLong(GetProp(row, "KSK_TYPE_ID")) == (long)FormType.LaiXe)
+                        ? SafeString(GetProp(row, "KSK_RECORD_CODE")).Trim() : null,
                     General = general,
                     UnderSix = underSix,
                     UnderEighteen = under18,

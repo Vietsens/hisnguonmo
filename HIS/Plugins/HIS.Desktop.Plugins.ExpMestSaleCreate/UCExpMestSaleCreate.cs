@@ -3650,7 +3650,11 @@ namespace HIS.Desktop.Plugins.ExpMestSaleCreate
                     btnSavePrint.Enabled = true;
                 }
                 WaitingManager.Hide();
-                MessageManager.Show(this.ParentForm, param, success);
+                //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung im lang, khong hien thong bao
+                if (!PastMonthCancelReason.IsCanceled(param))
+                {
+                    MessageManager.Show(this.ParentForm, param, success);
+                }
             }
             catch (Exception ex)
             {

@@ -17,6 +17,7 @@ namespace HIS.Desktop.Plugins.KskSyncList
     /// <summary>
     /// Kiem tra DO DAI CHUOI cua ban tin KHAMSUCKHOE theo cot "Kich thuoc toi da" trong Phu luc
     /// QD 2062/QD-BYT (07/07/2026, sua doi QD 1551) TRUOC khi day len Cong tiep nhan KDLYT Vinh Long.
+    /// QD 3670/QD-BYT (27/11/2026) thay Phu luc 01: them SO_KSK (Chuoi 200), PHAN_LOAI_SK thanh So 2 (ma 99).
     /// Bang duoi day trich tu ca 3 mau phieu (duoi 6 tuoi / 6-duoi 18 / 18 tuoi tro len); the nao xuat
     /// hien o nhieu mau voi gioi han khac nhau thi lay gia tri LON NHAT (tranh chan nham ho so hop le);
     /// the co kich thuoc "n" (khong gioi han: LY_DO_VV, SO_CCCD, KET_LUAN, CKS_*...) KHONG kiem tra.
@@ -132,7 +133,7 @@ namespace HIS.Desktop.Plugins.KskSyncList
             { "NOI_KHOA_TIEU_HOA_PL", 1 },
             { "NOI_KHOA_TUAN_HOAN_PL", 1 },
             { "NOI_LAM_VIEC_HOC_TAP", 1024 },
-            { "PHAN_LOAI_SK", 1 },
+            { "PHAN_LOAI_SK", 2 },
             { "PHAN_XA_BU", 1 },
             { "PHAN_XA_CO", 1 },
             { "PHAN_XA_MORO", 1 },
@@ -146,6 +147,7 @@ namespace HIS.Desktop.Plugins.KskSyncList
             { "SAN_KHOA_KHONG_BT", 1 },
             { "SAU_MANG_BAM_LO", 1 },
             { "SINH_NON", 1 },
+            { "SO_KSK", 200 },
             { "SUY_DINH_DUONG", 1 },
             { "SUY_HO_HAP", 1 },
             { "TAI_MANG_NHI", 1 },

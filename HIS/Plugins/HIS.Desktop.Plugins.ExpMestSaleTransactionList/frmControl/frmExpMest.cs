@@ -129,7 +129,11 @@ namespace HIS.Desktop.Plugins.ExpMestSaleTransactionList.frmControl
 
                         // ReLoadDataBeforDelete(success);
                     }
-                    MessageManager.Show(this.ParentForm, param, success);
+                    //60759: bam Huy bo o hop nhap ly do -> dung im lang, khong bao "Xu ly that bai"
+                    if (!PastMonthCancelReason.IsCanceled(param))
+                    {
+                        MessageManager.Show(this.ParentForm, param, success);
+                    }
                 }
             }
             catch (Exception ex)

@@ -222,7 +222,11 @@ namespace HIS.Desktop.Plugins.HisRadixChangeCabinetList
                 }
                 WaitingManager.Hide();
                 #region Show message
-                Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                //60759: nguoi dung bam Huy bo o hop ly do -> dung im lang, khong bao xu ly that bai
+                if (!PastMonthCancelReason.IsCanceled(param))
+                {
+                    Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                }
                 #endregion
 
                 #region Process has exception
@@ -506,7 +510,11 @@ namespace HIS.Desktop.Plugins.HisRadixChangeCabinetList
                     }
                     WaitingManager.Hide();
                     #region Show message
-                    Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                    //60759: nguoi dung bam Huy bo o hop ly do -> dung im lang, khong bao xu ly that bai
+                    if (!PastMonthCancelReason.IsCanceled(param))
+                    {
+                        Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                    }
                     #endregion
 
                     #region Process has exception

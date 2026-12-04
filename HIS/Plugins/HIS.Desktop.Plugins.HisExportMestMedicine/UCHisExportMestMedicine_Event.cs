@@ -1365,7 +1365,11 @@ namespace HIS.Desktop.Plugins.HisExportMestMedicine
                             }
                             WaitingManager.Hide();
                             #region Show message
-                            Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                            //60759: nguoi dung bam Huy bo o hop ly do -> dung im lang, khong bao xu ly that bai
+                            if (!PastMonthCancelReason.IsCanceled(param))
+                            {
+                                Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                            }
                             #endregion
 
                             #region Process has exception
@@ -1418,7 +1422,11 @@ namespace HIS.Desktop.Plugins.HisExportMestMedicine
                             }
                             WaitingManager.Hide();
                             #region Show message
-                            Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                            //60759: nguoi dung bam Huy bo o hop ly do -> dung im lang, khong bao xu ly that bai
+                            if (!PastMonthCancelReason.IsCanceled(param))
+                            {
+                                Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                            }
                             #endregion
 
                             #region Process has exception
@@ -1473,7 +1481,11 @@ namespace HIS.Desktop.Plugins.HisExportMestMedicine
                             }
                             WaitingManager.Hide();
                             #region Show message
-                            Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                            //60759: nguoi dung bam Huy bo o hop ly do -> dung im lang, khong bao xu ly that bai
+                            if (!PastMonthCancelReason.IsCanceled(param))
+                            {
+                                Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                            }
                             #endregion
 
                             #region Process has exception
@@ -1584,9 +1596,10 @@ namespace HIS.Desktop.Plugins.HisExportMestMedicine
                         // Viec 3082: sau khi huy hoa don thanh cong -> hoan kho + huy duyet de phieu ve trang thai YEU CAU.
                         // Lay ma phieu TRUOC khi huy vi BE se set BILL_ID = null khi huy giao dich (khong tim lai duoc theo bill).
                         string expMestCodeForRestore = rowDataExpMest.EXP_MEST_CODE;
+                        string transactionCodeForRestore = rowDataExpMest.TRANSACTION_CODE;//60759: ly do tu dong kem ma giao dich
                         DelegateSelectData dl = new DelegateSelectData((rs) =>
                         {
-                            ExpMestRestoreStockWorker.RestoreAfterCancelInvoice(this.ParentForm, new List<string> { expMestCodeForRestore }, this.currentModule.RoomId);
+                            ExpMestRestoreStockWorker.RestoreAfterCancelInvoice(this.ParentForm, new List<string> { expMestCodeForRestore }, this.currentModule.RoomId, transactionCodeForRestore);
                             this.ProcessRefressDelefate(rs);
                         });
                         listArgs.Add(dl);

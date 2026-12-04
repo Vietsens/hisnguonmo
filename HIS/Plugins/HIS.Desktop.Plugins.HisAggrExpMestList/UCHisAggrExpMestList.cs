@@ -1706,7 +1706,11 @@ namespace HIS.Desktop.Plugins.HisAggrExpMestList
                                             FillDataToGrid();
                                         }
                                         WaitingManager.Hide();
-                                        Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                                        //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung im lang, khong hien thong bao
+                                        if (!PastMonthCancelReason.IsCanceled(param))
+                                        {
+                                            Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                                        }
                                     }
                                     catch (Exception ex)
                                     {
@@ -1797,7 +1801,11 @@ namespace HIS.Desktop.Plugins.HisAggrExpMestList
                                                 FillDataToGrid();
                                             }
                                             WaitingManager.Hide();
-                                            Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                                            //60759: nguoi dung bam Huy bo o hop nhap ly do -> dung im lang, khong hien thong bao
+                                            if (!PastMonthCancelReason.IsCanceled(param))
+                                            {
+                                                Inventec.Desktop.Common.Message.MessageManager.Show(this.ParentForm, param, success);
+                                            }
                                         }
                                         catch (Exception ex)
                                         {

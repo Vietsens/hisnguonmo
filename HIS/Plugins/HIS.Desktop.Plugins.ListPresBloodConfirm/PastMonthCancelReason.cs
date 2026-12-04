@@ -35,14 +35,39 @@ namespace HIS.Desktop.Plugins.ListPresBloodConfirm
             }
         }
 
+        //Param cua lan hoi ly do gan nhat ma nguoi dung bam Huy bo (chi so sanh tham chieu, khong giu song doi tuong)
+        private static WeakReference canceledParam;
+
+        /// <summary>
+        /// Nguoi dung da bam Huy bo o hop nhap ly do cua thao tac dung param nay hay chua.
+        /// Man hinh dung de DUNG thao tac ma khong hien thong bao "Xu ly that bai" (nguoi dung tu bo, khong phai loi).
+        /// </summary>
+        internal static bool IsCanceled(CommonParam param)
+        {
+            try
+            {
+                WeakReference r = canceledParam;
+                return param != null && r != null && Object.ReferenceEquals(r.Target, param);
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Warn(ex);
+                return false;
+            }
+        }
+
         /// <summary>
         /// Hoi ly do huy. Tra ve ly do (da bo khoang trang 2 dau) neu nguoi dung bam Dong y, null neu bam Huy bo.
-        /// Bam Dong y: xoa thong bao "can nhap ly do" khoi param (se goi lai).
-        /// Bam Huy bo: tra lai thong bao cua Backend vao param de man hinh bao phieu chua duoc huy (va lay vao danh sach loi).
+        /// Ca 2 truong hop deu xoa thong bao "can nhap ly do" khoi param: day la buoc hoi them, khong phai loi.
+        /// Bam Dong y: man hinh goi lai thao tac kem ly do.
+        /// Bam Huy bo: IsCanceled(param) = true, man hinh dung thao tac va khong hien thong bao loi.
+        /// Khong mo duoc hop nhap ly do (loi): tra lai thong bao cua Backend vao param de man hinh bao phieu chua duoc huy.
         /// </summary>
         internal static string AskReason(CommonParam param)
         {
             string reason = null;
+            bool shown = false;
+            canceledParam = null;
             System.Collections.Generic.List<string> oldMessages = null;
             try
             {
@@ -60,7 +85,7 @@ namespace HIS.Desktop.Plugins.ListPresBloodConfirm
                 {
                     Inventec.Common.Logging.LogSystem.Warn(exHide);
                 }
-                reason = ShowDialog(message);
+                reason = ShowDialog(message, out shown);
             }
             catch (Exception ex)
             {
@@ -69,7 +94,14 @@ namespace HIS.Desktop.Plugins.ListPresBloodConfirm
             }
             if (reason == null)
             {
-                RestoreMessage(param, oldMessages);
+                if (shown)
+                {
+                    canceledParam = new WeakReference(param);
+                }
+                else
+                {
+                    RestoreMessage(param, oldMessages);
+                }
             }
             return reason;
         }
@@ -166,8 +198,9 @@ namespace HIS.Desktop.Plugins.ListPresBloodConfirm
                 && typeName.IndexOf("Splash", StringComparison.OrdinalIgnoreCase) < 0;
         }
 
-        private static string ShowDialog(string message)
+        private static string ShowDialog(string message, out bool shown)
         {
+            shown = false;
             Form dialog = new Form();
             try
             {
@@ -254,6 +287,7 @@ namespace HIS.Desktop.Plugins.ListPresBloodConfirm
                     dialog.StartPosition = FormStartPosition.CenterScreen;
                     result = dialog.ShowDialog();
                 }
+                shown = true;
 
                 if (result == DialogResult.OK)
                 {

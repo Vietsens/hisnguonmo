@@ -2253,7 +2253,11 @@ namespace HIS.Desktop.Plugins.HisImportMestMedicine
                     }
                     WaitingManager.Hide();
                     #region Show message
-                    MessageManager.Show(this.ParentForm, param, success);
+                    //60759: bam Huy bo o hop nhap ly do -> dung im lang, khong bao "Xu ly that bai"
+                    if (!PastMonthCancelReason.IsCanceled(param))
+                    {
+                        MessageManager.Show(this.ParentForm, param, success);
+                    }
                     #endregion
 
                     #region Process has exception
