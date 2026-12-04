@@ -3189,6 +3189,27 @@ namespace HIS.Desktop.Plugins.TreatmentList
 
         //InputADO chứa thông tin V_HIS_TREATMENT_3 Treatment(thông tin hồ sơ điều trị), HIS_BRANCH Branch(chi nhánh tiếp đón), V_HIS_PATIENT_TYPE_ALTER PatientTypeAlter(Diện điều trị cuối cùng), HIS_SERVICE_REQ ExamServiceReq(y lệnh khám có thời gian y lệnh nhỏ nhất)
 
+        /// <summary>
+        /// Configs passed to the Check-in library: only HIS.QD_130_BYT.CHECKIN.MULTI_CARD_OPTION (read from the local config cache).
+        /// Key not declared -> empty value -> the library keeps writing the current card only (as before).
+        /// </summary>
+        private List<HIS_CONFIG> GetCheckInConfigs()
+        {
+            List<HIS_CONFIG> result = new List<HIS_CONFIG>();
+            try
+            {
+                HIS_CONFIG config = new HIS_CONFIG();
+                config.KEY = Config.HisConfigCFG.CONFIG_KEY__CHECKIN_MULTI_CARD_OPTION;
+                config.VALUE = HIS.Desktop.LocalStorage.HisConfig.HisConfigs.Get<string>(Config.HisConfigCFG.CONFIG_KEY__CHECKIN_MULTI_CARD_OPTION) ?? "";
+                result.Add(config);
+            }
+            catch (Exception ex)
+            {
+                Inventec.Common.Logging.LogSystem.Warn(ex);
+            }
+            return result;
+        }
+
         string ProcessExportXmlDetail(ref bool isSuccess, List<V_HIS_TREATMENT_3> hisTreatments)
         {
             string result = "";
@@ -3218,6 +3239,9 @@ namespace HIS.Desktop.Plugins.TreatmentList
 
                     lstSereServ2 = new BackendAdapter(new CommonParam()).Get<List<V_HIS_SERE_SERV_2>>("/api/HisSereServ/GetView", ApiConsumers.MosConsumer, ssFilter, new CommonParam());
 
+                    // HIS.QD_130_BYT.CHECKIN.MULTI_CARD_OPTION: only this key is passed, the library ignores the card list when it is not "1"
+                    List<HIS_CONFIG> checkInConfigs = GetCheckInConfigs();
+
                     foreach (var treatment in hisTreatments)
                     {
                         InputADO ado = new InputADO();
@@ -3231,6 +3255,8 @@ namespace HIS.Desktop.Plugins.TreatmentList
                         ado.ExamServiceReq = LstExamServiceReq.Count > 0 ? LstExamServiceReq.Where(o => o.TREATMENT_ID == treatment.ID).OrderBy(p => p.INTRUCTION_TIME).FirstOrDefault() : null;
                         ado.TotalIcdData = BackendDataWorker.Get<HIS_ICD>();
                         ado.ListHeinMediOrg = BackendDataWorker.Get<HIS_MEDI_ORG>();
+                        ado.ConfigData = checkInConfigs;
+                        ado.ListPatientTypeAlter = LstPatientTypeAlter != null ? LstPatientTypeAlter.Where(o => o.TREATMENT_ID == treatment.ID).ToList() : null;
                         var ss2 = lstSereServ2.Where(o => o.TDL_TREATMENT_ID == treatment.ID).OrderBy(o => o.INTRUCTION_TIME).ToList();
                         if (ss2 != null && ss2.Count() > 0)
                         {
