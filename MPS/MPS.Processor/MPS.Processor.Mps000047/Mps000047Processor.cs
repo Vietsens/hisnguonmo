@@ -314,32 +314,6 @@ namespace MPS.Processor.Mps000047
         }
 
         /// <summary>
-        /// Thu tu phong cua 1 benh nhan. Benh nhan co thuoc/vat tu cua nhieu phong chi dinh
-        /// thi lay phong dung dau trong luoi chon phong. Phong khong xac dinh duoc thi xep cuoi. 
-        /// </summary>
-        int GetReqRoomOrder(Dictionary<long, int> reqRoomOrders, List<Mps000047ADO> trains)
-        {
-            int result = int.MaxValue;
-            try
-            {
-                foreach (var train in trains)
-                {
-                    int roomOrder = reqRoomOrders.ContainsKey(train.REQ_ROOM_ID) ? reqRoomOrders[train.REQ_ROOM_ID] : int.MaxValue;
-                    if (roomOrder < result)
-                    {
-                        result = roomOrder;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Inventec.Common.Logging.LogSystem.Warn(ex);
-            }
-
-            return result;
-        }
-
-        /// <summary>
         /// Khoa sap xep tu nhien: cac cum chu so duoc dem 0 cho bang do dai
         /// de "Buong 2" dung truoc "Buong 10" (sap xep chuoi thuong thi "10" dung truoc "2").
         /// Gia tri rong luon xep cuoi.
@@ -384,7 +358,8 @@ namespace MPS.Processor.Mps000047
 
         /// <summary>
         /// Sap xep danh sach benh nhan hien thi tren bieu in:
-        /// phong chi dinh (dung thu tu luoi chon phong grdRoom) -> buong -> giuong -> ten -> ma benh nhan.
+        /// [phong chi dinh (dung thu tu luoi chon phong grdRoom)] -> buong -> giuong -> ten -> ma benh nhan.
+        /// roomOrders = null: khong gom theo phong chi dinh, xep thang theo buong.
         /// </summary>
         List<ExpMestAggregatePrintADO> SortPatientPrints(List<ExpMestAggregatePrintADO> trainPrints, List<int> roomOrders)
         {
@@ -392,7 +367,7 @@ namespace MPS.Processor.Mps000047
             try
             {
                 result = trainPrints
-                    .Select((o, i) => new { PRINT_ADO = o, ROOM_ORDER = (i < roomOrders.Count ? roomOrders[i] : int.MaxValue) })
+                    .Select((o, i) => new { PRINT_ADO = o, ROOM_ORDER = (roomOrders != null && i < roomOrders.Count ? roomOrders[i] : int.MaxValue) })
                     .OrderBy(o => o.ROOM_ORDER)
                     .ThenBy(o => GetNaturalOrderKey(o.PRINT_ADO.BED_ROOM_NAMEs), StringComparer.Ordinal)
                     .ThenBy(o => GetNaturalOrderKey(o.PRINT_ADO.BED_CODE), StringComparer.Ordinal)
@@ -453,7 +428,6 @@ namespace MPS.Processor.Mps000047
 
                     var trainGroups = medicineExpmestTypeADOs.GroupBy(o => new { o.Patient, o.TreatmentId });
                     List<ExpMestAggregatePrintADO> trainPrints = new List<ExpMestAggregatePrintADO>();
-                    List<int> trainPrintRoomOrders = new List<int>();
                     foreach (var group in trainGroups)
                     {
                         ExpMestAggregatePrintADO trainPrint = new ExpMestAggregatePrintADO();
@@ -497,11 +471,11 @@ namespace MPS.Processor.Mps000047
                         }
 
                         trainPrints.Add(trainPrint);
-                        trainPrintRoomOrders.Add(GetReqRoomOrder(reqRoomOrders, trains));
                     }
-                    //Sap xep theo dung thu tu phong chi dinh hien thi tren luoi chon phong (grdRoom - AggrExpMestPrintFilter),
-                    //cung phong thi theo buong -> giuong -> ten benh nhan
-                    sdo.ExpMestAggregatePrintADOs = SortPatientPrints(trainPrints, trainPrintRoomOrders);
+                    //Viec 47463: bieu in gom benh nhan theo cot Buong (buong benh nhan dang nam - BED_ROOM_NAMEs),
+                    //khong gom theo phong chi dinh vi 1 buong co the co don ke tu nhieu phong chi dinh -> buong bi tach lon xon.
+                    //Thu tu: buong -> giuong -> ten benh nhan
+                    sdo.ExpMestAggregatePrintADOs = SortPatientPrints(trainPrints, null);
 
                     var trainGroupsRoom = medicineExpmestTypeADOs.GroupBy(o => new { o.Patient, o.TreatmentId,o.REQ_ROOM_ID });
                     List<ExpMestAggregatePrintADO> trainPrintsRoom = new List<ExpMestAggregatePrintADO>();
