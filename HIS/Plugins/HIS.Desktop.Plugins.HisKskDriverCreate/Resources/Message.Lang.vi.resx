@@ -171,4 +171,7 @@
   <data name="TruongDuLieuBatBuoc" xml:space="preserve">
     <value>Trường dữ liệu bắt buộc</value>
   </data>
+  <data name="LuotKhamMoiNhatKhongPhaiHomNay" xml:space="preserve">
+    <value>Bệnh nhân có {0} lượt khám, lượt mới nhất không phải hôm nay. Phần mềm đang lấy lượt khám mới nhất: mã điều trị {1}, ngày {2}. Nếu cần tạo giấy cho lượt khám khác, vui lòng nhập mã điều trị hoặc mã y lệnh.</value>
+  </data>
 </root>

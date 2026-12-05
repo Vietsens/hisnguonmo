@@ -51,6 +51,12 @@ namespace HIS.Desktop.Plugins.TreatmentList.Config
         private const string CONFIG_KEY__MUST_INPUT_SEVERE_ILLNESS_HOME_CODES = "MOS.HIS_TREATMENT_END_TYPE.MUST_INPUT_SEVERE_ILLNESS_HOME_CODES";
         private const string CONFIG_KEY__COMPENSATION_REFUND_ENABLE = "MOS.HIS_TREATMENT.COMPENSATION_REFUND_ENABLE";
 
+        /// <summary>
+        /// "1" = Check-in XML writes every health insurance card of the treatment joined by ";" (read by His.Bhyt.ExportXml).
+        /// Not declared / other value = only the current card (as before).
+        /// </summary>
+        internal const string CONFIG_KEY__CHECKIN_MULTI_CARD_OPTION = "HIS.QD_130_BYT.CHECKIN.MULTI_CARD_OPTION";
+
 
         internal static string AIViewChatUrlFormat;
         internal static string AIConnectionInfo;

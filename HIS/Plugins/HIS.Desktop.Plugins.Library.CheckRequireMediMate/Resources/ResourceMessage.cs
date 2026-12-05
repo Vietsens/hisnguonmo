@@ -47,6 +47,16 @@ namespace HIS.Desktop.Plugins.Library.CheckRequireMediMate.Resources
         }
 
         /// <summary>Tieu de hop thoai</summary>
+        /// <summary>TN-101 (tai lieu 3688): "Dich vu chua co thong tin may can lam sang" + danh sach dich vu</summary>
+        internal static string DichVuChuaCoThongTinMayCanLamSang
+        {
+            get
+            {
+                return GetValue("Library_CheckRequireMediMate__DichVuChuaCoThongTinMayCanLamSang",
+                    "Dịch vụ chưa có thông tin máy cận lâm sàng:\n{0}\nVui lòng bổ sung thông tin máy thực hiện cho các dịch vụ trên rồi kết thúc lại.");
+            }
+        }
+
         internal static string ThongBao
         {
             get

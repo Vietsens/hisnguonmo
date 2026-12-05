@@ -171,4 +171,7 @@
   <data name="TruongDuLieuBatBuoc" xml:space="preserve">
     <value>လိုအပ်သောအကွက်</value>
   </data>
+  <data name="LuotKhamMoiNhatKhongPhaiHomNay" xml:space="preserve">
+    <value>The patient has {0} examinations and the latest one is not today. The latest examination is used: treatment code {1}, date {2}. To create a certificate for another examination, please enter the treatment code or service request code.</value>
+  </data>
 </root>

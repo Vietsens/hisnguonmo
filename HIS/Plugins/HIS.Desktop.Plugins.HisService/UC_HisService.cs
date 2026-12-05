@@ -164,7 +164,9 @@ namespace HIS.Desktop.Plugins.HisService
             new CauHinhItem(21, "XU_LY_NHIEU_LAN", "Xử lý nhiều lần"),
             new CauHinhItem(22, "CHAN_NHAP_VIEN", "Chặn nhập viện"),
             // Viec 3353 (PT-56272): HIS_SERVICE.IS_REQUIRE_MEDI_MATE - ket thuc thuc hien ma chua ke thuoc/vat tu di kem thi canh bao
-            new CauHinhItem(23, "CO_THUOC_VAT_TU_DI_KEM", "Có thuốc, vật tư đi kèm")
+            new CauHinhItem(23, "CO_THUOC_VAT_TU_DI_KEM", "Có thuốc, vật tư đi kèm"),
+            // TN-101 (V+ 63007, tai lieu 3688): HIS_SERVICE.IS_REQUIRE_MACHINE - chua co may can lam sang thi khong cho ket thuc thuc hien / ket thuc dieu tri
+            new CauHinhItem(24, "BAT_BUOC_CO_MAY_CAN_LAM_SANG", "Bắt buộc có máy cận lâm sàng")
         };
         #endregion
 
@@ -3367,6 +3369,8 @@ namespace HIS.Desktop.Plugins.HisService
                 currentDTO.IS_BLOCK_HOSPITALIZE = IsItemSelected("CHAN_NHAP_VIEN") ? (short?)1 : null;
                 // Viec 3353: chi luu 1 hoac NULL theo quy uoc cot IS_*
                 currentDTO.IS_REQUIRE_MEDI_MATE = IsItemSelected("CO_THUOC_VAT_TU_DI_KEM") ? (short?)1 : null;
+                // TN-101: chi luu 1 hoac NULL theo quy uoc cot IS_*
+                currentDTO.IS_REQUIRE_MACHINE = IsItemSelected("BAT_BUOC_CO_MAY_CAN_LAM_SANG") ? (short?)1 : null;
                 currentDTO.ALLOW_SIMULTANEITY = (short)(IsItemSelected("KHONG_CHAN_THUC_HIEN_CUNG_LUC") ? 1 : 0);
                 if (IsItemSelected("KHONG_HUONG_BHYT"))
                 {
@@ -7929,6 +7933,17 @@ namespace HIS.Desktop.Plugins.HisService
                 if (data.IS_REQUIRE_MEDI_MATE == 1)
                 {
                     var item = allItems.FirstOrDefault(x => x.Code == "CO_THUOC_VAT_TU_DI_KEM");
+                    if (item != null)
+                    {
+                        gridCheck.Selection.Add(item);
+                        CauHinhSelected.Add(item);
+                    }
+                }
+
+                // TN-101 (tai lieu 3688): co "Bat buoc co may can lam sang"
+                if (data.IS_REQUIRE_MACHINE == 1)
+                {
+                    var item = allItems.FirstOrDefault(x => x.Code == "BAT_BUOC_CO_MAY_CAN_LAM_SANG");
                     if (item != null)
                     {
                         gridCheck.Selection.Add(item);

@@ -30,5 +30,7 @@ namespace HIS.Desktop.Plugins.Library.CheckRequireMediMate
         /// hoac lay dich vu cua cac y lenh (SERVICE_REQ_IDs). API tu loai IS_DELETE = 1.
         /// </summary>
         public const string MOSHIS_SERE_SERV_GET = "api/HisSereServ/Get";
+        public const string MOSHIS_SERE_SERV_EXT_GET = "api/HisSereServExt/Get";
+        public const string MOSHIS_SERE_SERV_TEIN_GET = "api/HisSereServTein/Get";
     }
 }

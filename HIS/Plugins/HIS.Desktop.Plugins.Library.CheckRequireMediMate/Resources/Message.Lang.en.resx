@@ -18,6 +18,12 @@
 Please prescribe the accompanying medicines/materials for these services, then finish again.</value>
     <comment>Task 3353 (PT-56272). {0} = service list, one per line "- Code - Name"</comment>
   </data>
+  <data name="Library_CheckRequireMediMate__DichVuChuaCoThongTinMayCanLamSang" xml:space="preserve">
+    <value>The services have no paraclinical machine information:
+{0}
+Please add the performing machine for the services above, then finish again.</value>
+    <comment>TN-101 (V+ 63007, tai lieu 3688 / PT-63518). {0} = service list, one "- Code - Name" per line</comment>
+  </data>
   <data name="Library_CheckRequireMediMate__ThongBao" xml:space="preserve">
     <value>Notification</value>
   </data>

@@ -926,7 +926,7 @@ namespace HIS.Desktop.Plugins.SurgServiceReqExecute2
                     // Viec 3353 (PT-56272): IsFinished = true -> backend ket thuc y lenh ngay. Dich vu bat co "Co thuoc, vat tu di kem"
                     // ma chua ke -> CHAN ket thuc (hop thong bao chi co OK), van luu du lieu PTTT vua nhap.
                     // Dat sau kiem tra trung may + ValidateData de hop chan chi hien khi lan luu nay thuc su duoc gui.
-                    if (hisSurgResultSDO.IsFinished && !IsMediMateFinishAllowed_3353())
+                    if (hisSurgResultSDO.IsFinished && !IsMediMateFinishAllowed_3353(ext))
                     {
                         hisSurgResultSDO.IsFinished = false;
                     }

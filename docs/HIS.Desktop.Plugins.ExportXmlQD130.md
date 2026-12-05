@@ -79,10 +79,21 @@ Phân tích và thiết kế ở `docs/B_KyThuat_ExportXmlQD130_ChuanXml3176SuaD
 | Không làm | Đồng bộ MOS/bảng kê 01/BV (chốt 30/11/2026): MOS giữ cách tính hiện tại, XML 3176 tính theo chuẩn mới nên với ca đi KCB không đúng quy định `T_BNCCT`/`T_BNTT` trên XML khác `VIR_TOTAL_PATIENT_PRICE_BHYT` và bảng kê (tổng tiền vẫn khớp). Tiền giám định đối chiếu theo số XML |
 | Chưa làm | Bảng tra Phụ lục 1 QĐ 3276 (chờ BA gửi). Bảng Check-in chưa có cờ `IS_3176` nên chưa áp nhiều mã |
 
+## 2f. Khóa cấu hình theo phản hồi của viện về XML 3176 (04/12/2026)
+
+Phân tích ở `docs/A_PhanTich_XML3176_PhanHoiHIS.md`, mục 4. Chỉ sửa thư viện `common/HISUTIL/His.Bhyt` và plugin TreatmentList; plugin ExportXmlQD130 không đổi. **Không khai khóa, hoặc khai giá trị khác `1`, thì XML ra giống hệt trước khi sửa.** Khi khai trong SDA phải để `DEFAULT_VALUE` trống: thư viện lấy `VALUE`, `VALUE` rỗng thì lấy `DEFAULT_VALUE`.
+
+| Khóa | Bật = `1` | Phạm vi |
+|------|-----------|---------|
+| `HIS.QD_130_BYT.CHECKIN.MULTI_CARD_OPTION` | Check-in ghi mọi thẻ của hồ sơ, giống cách XML1 gom thẻ: bỏ trùng (thẻ, nơi ĐKBĐ, từ, đến), xếp theo hạn từ/đến, nối bằng `;` cho `MA_THE_BHYT`, `MA_DKBD`, `GT_THE_TU`, `GT_THE_DEN` | Thư viện `His.Bhyt.ExportXml` (`CheckInProcessor.GetMultiCardValues`, cả 2 mẫu Check-in). Chỉ có tác dụng khi bên gọi truyền `InputADO.ListPatientTypeAlter`. Hiện chỉ TreatmentList truyền (`RunCheckInPath`, chỉ truyền đúng khóa này qua `ConfigData`). Check-in do MOS sinh tự động: MOS chưa truyền danh sách nên vẫn ghi 1 thẻ. Chưa gồm `MA_LOAI_KCB`/`MA_DOITUONG_KCB` nhiều mã |
+| `HIS.QD_130_BYT.XML14.SO_GIAYHEN_KL_OPTION` | XML14 `SO_GIAYHEN_KL` = `APPOINTMENT_CODE`; mã hẹn rỗng thì giữ `END_CODE` | Cả chế độ 130 và 3176. Trường đã có ở MOS 2.416.0 |
+| `HIS.QD_130_BYT.XML3176.NULL_VALUE_OPTION` | Các trường "để null" ghi thẻ rỗng thay vì bỏ thẻ: XML1 `MAHUYEN_CU_TRU`, `T_THUOC`, `T_VTYT`; XML6, 9, 12 `MAHUYEN_CU_TRU`; XML13 `MA_BAC_SI`; XML14 `MA_TTDV` | Chỉ chế độ 3176 (`Xml3176Rules.NullValue(configs)`); chế độ 130 không chạm. Chỉ bật khi BHXH chốt "để null" là thẻ rỗng (câu hỏi Q3) |
+
 ## 3. Changelog
 
 | Ngày | Người sửa | Mô tả thay đổi |
 |------|-----------|-----------------|
+| 04/12/2026 | vuongnd | Mục 2f: 3 khóa cấu hình theo phản hồi của viện (Check-in nhiều thẻ, XML14 số giấy hẹn từ `APPOINTMENT_CODE`, trường "để null" ghi thẻ rỗng). Mặc định tắt. Đã chạy thử trên dữ liệu giả lập: tắt khóa, khóa = 0 hoặc bật khóa mà không truyền danh sách thẻ đều ra giống hệt bản cũ; bật khóa chỉ đổi đúng các trường mục tiêu; chế độ 130 bật `NULL_VALUE_OPTION` vẫn giống từng byte. |
 | 30/11/2026 | vuongnd | Mục 2e: chốt không đồng bộ MOS/bảng kê với công thức tiền mới (ghi rõ phần lệch giữa XML và bảng kê). |
 | 28/11/2026 | vuongnd | Mục 2e đợt 2 (6 điểm tài liệu quy định rõ): công thức tiền XML2/XML3, giảm trừ nguồn khác, trần 6 tháng lương cơ sở ở XML1; plugin nạp `HIS_BHYT_PARAM` (file mới `UCExportXml___BhytParam.cs`). Kiểm công thức bằng ví dụ A/B tài liệu phân tích + ca 100%, ngoài phạm vi, viện phí, thẻ 95%, vượt trần: đúng hết; chế độ 130 XML1/7/14 vẫn giống từng byte. |
 | 28/11/2026 | vuongnd | Mục 2e: deploy bổ sung `His.Bhyt.ExportXml.XML130.XML2.dll` (gồm việc 48132 của huannh, common d076f4b). Đợt deploy 27/11 giữ lại XML2 vì bản trên môi trường test có code chưa có trong source; nay đủ 17 DLL thư viện đã lên `origin/Test` (a68aa6a28 + 2ec30c248). |

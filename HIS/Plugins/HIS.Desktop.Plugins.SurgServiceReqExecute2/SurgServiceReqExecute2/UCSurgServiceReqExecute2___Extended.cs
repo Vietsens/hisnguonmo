@@ -1297,7 +1297,7 @@ namespace HIS.Desktop.Plugins.SurgServiceReqExecute2
         /// Ket thuc qua SurgUpdate la ket thuc CA y lenh nen kiem tra moi dich vu cua y lenh (thu vien tu lay qua SERVICE_REQ_ID).
         /// true = duoc ket thuc; false = da hien hop chan. Loi ky thuat -> cho qua (fail-open nhu thu vien).
         /// </summary>
-        internal bool IsMediMateFinishAllowed_3353()
+        internal bool IsMediMateFinishAllowed_3353(MOS.EFMODEL.DataModels.HIS_SERE_SERV_EXT savingExt)
         {
             try
             {
@@ -1306,7 +1306,7 @@ namespace HIS.Desktop.Plugins.SurgServiceReqExecute2
                 // Y lenh da hoan thanh (sua lai sau ket thuc): khong con gi de chan, giu dong bo FINISH_TIME nhu cu
                 if (currentRow.SERVICE_REQ_STT_ID == IMSys.DbConfig.HIS_RS.HIS_SERVICE_REQ_STT.ID__HT)
                     return true;
-                return CallCheckRequireMediMate_3353();
+                return CallCheckRequireMediMate_3353(savingExt);
             }
             catch (Exception ex)
             {
@@ -1320,13 +1320,11 @@ namespace HIS.Desktop.Plugins.SurgServiceReqExecute2
         /// nen van bi catch cua IsMediMateFinishAllowed_3353 bat duoc (fail-open), khong lam hong nut Luu.
         /// </summary>
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        private bool CallCheckRequireMediMate_3353()
+        private bool CallCheckRequireMediMate_3353(MOS.EFMODEL.DataModels.HIS_SERE_SERV_EXT savingExt)
         {
-            // SurgUpdate + IsFinished ket thuc CA y lenh -> kiem tra moi dich vu cua y lenh (thu vien tu lay theo SERVICE_REQ_ID)
-            if (currentRow.SERVICE_REQ_ID.HasValue && currentRow.SERVICE_REQ_ID.Value > 0)
-                return HIS.Desktop.Plugins.Library.CheckRequireMediMate.CheckRequireMediMateManager.CheckBeforeFinishByServiceReqIds(new List<long>() { currentRow.SERVICE_REQ_ID.Value });
-
             HIS.Desktop.Plugins.Library.CheckRequireMediMate.ADO.SereServCheckADO row = new HIS.Desktop.Plugins.Library.CheckRequireMediMate.ADO.SereServCheckADO();
+            // TN-101 (tai lieu 3688): may tren ext dang luu cung lenh SurgUpdate + IsFinished nay (chua co tren server)
+            row.HAS_MACHINE = savingExt != null && (savingExt.MACHINE_ID > 0 || !String.IsNullOrWhiteSpace(savingExt.MACHINE_IDS));
             row.ID = currentRow.ID;
             row.SERVICE_ID = currentRow.SERVICE_ID;
             row.SERVICE_REQ_ID = currentRow.SERVICE_REQ_ID;
@@ -1334,6 +1332,12 @@ namespace HIS.Desktop.Plugins.SurgServiceReqExecute2
             row.TDL_SERVICE_NAME = currentRow.TDL_SERVICE_NAME;
             row.IS_NO_EXECUTE = currentRow.IS_NO_EXECUTE;
             row.IS_DELETE = currentRow.IS_DELETE;
+
+            // SurgUpdate + IsFinished ket thuc CA y lenh -> kiem tra moi dich vu cua y lenh (thu vien tu lay theo SERVICE_REQ_ID)
+            if (currentRow.SERVICE_REQ_ID.HasValue && currentRow.SERVICE_REQ_ID.Value > 0)
+                return HIS.Desktop.Plugins.Library.CheckRequireMediMate.CheckRequireMediMateManager.CheckBeforeFinishByServiceReqIds(new List<long>() { currentRow.SERVICE_REQ_ID.Value },
+                    new List<HIS.Desktop.Plugins.Library.CheckRequireMediMate.ADO.SereServCheckADO>() { row });
+
             return HIS.Desktop.Plugins.Library.CheckRequireMediMate.CheckRequireMediMateManager.CheckBeforeFinish(new List<HIS.Desktop.Plugins.Library.CheckRequireMediMate.ADO.SereServCheckADO>() { row });
         }
 
