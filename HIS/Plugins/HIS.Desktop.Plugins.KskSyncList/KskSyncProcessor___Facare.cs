@@ -136,6 +136,9 @@ namespace HIS.Desktop.Plugins.KskSyncList
                     return KskFacarePushResult.NotSent("FACARE: Không gửi hồ sơ — bệnh nhân chưa có số CCCD hoặc số hộ chiếu.");
                 if (p.GENDER_ID != 1 && p.GENDER_ID != 2)
                     return KskFacarePushResult.NotSent("FACARE: Không gửi hồ sơ — giới tính phải là Nam hoặc Nữ.");
+                if (FindFacareSignImage(row, input) == null)
+                    return KskFacarePushResult.NotSent("FACARE: Không gửi hồ sơ — cổng bắt buộc ảnh chữ ký người kết luận ("
+                        + (string.IsNullOrWhiteSpace(SafeString(GetProp(row, "CONCLUDER_LOGINNAME"))) ? "hồ sơ chưa có người kết luận" : "tài khoản " + SafeString(GetProp(row, "CONCLUDER_LOGINNAME")).Trim() + " chưa khai ảnh chữ ký trong Vỏ bệnh án") + ").");
 
                 string libJson = KskEnvelopeBuilder.Build(new List<Qd1551KskInput> { input }, macskcb, true);
                 string formType;
@@ -316,8 +319,21 @@ namespace HIS.Desktop.Plugins.KskSyncList
             AddFacareText(visit, "ngay_vao", FormatFacareTime(inTime));
             AddFacareText(visit, "thoi_gian_hoan_thanh", FormatFacareTime(ToLong(GetProp(row, "CONCLUSION_TIME"))));
             AddFacareText(visit, "doctor_name", SafeString(GetProp(row, "CONCLUDER_USERNAME")));
+            // Cổng sandbox (07/12/2026) bắt buộc visit.signature_image_base64: ảnh chữ ký người kết luận (Base64 ảnh,
+            // cùng ảnh CKDT_ gửi Bộ: chữ ký kèm họ tên theo EMR_SIGNER.SIGN_IMAGE). Thiếu thì đã chặn ở FindFacareSignImage.
+            AddFacareText(visit, "signature_image_base64", FindFacareSignImage(row, input));
             visit["profile_sync_status"] = linked;
             return visit;
+        }
+
+        /// <summary>Ảnh chữ ký (Base64) của người kết luận theo CONCLUDER_LOGINNAME trong map ảnh CKDT_; không có -> null.</summary>
+        private static string FindFacareSignImage(V_HIS_KSK_SYNC row, Qd1551KskInput input)
+        {
+            if (input == null || input.SignImageByLoginName == null) return null;
+            string login = SafeString(GetProp(row, "CONCLUDER_LOGINNAME"));
+            if (string.IsNullOrWhiteSpace(login)) return null;
+            string img;
+            return input.SignImageByLoginName.TryGetValue(login.Trim(), out img) && !string.IsNullOrWhiteSpace(img) ? img.Trim() : null;
         }
 
         /// <summary>

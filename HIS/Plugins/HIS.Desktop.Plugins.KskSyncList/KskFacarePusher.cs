@@ -132,6 +132,8 @@ namespace HIS.Desktop.Plugins.KskSyncList
         private string batchAuthFatalError;
         private string accessToken;
         private string apiAccountId;
+        // Ký đường dẫn đầy đủ (gồm tiền tố /admin-api) — chỉ bật khi cổng từ chối cách ký không tiền tố.
+        private bool signWithFullPath;
         private DateTime tokenExpireAt;
 
         /// <summary>Plugin .NET 4.5 không bật TLS 1.2 mặc định.</summary>
@@ -388,8 +390,11 @@ namespace HIS.Desktop.Plugins.KskSyncList
 
         private static bool IsUpdateOk(string code)
         {
+            // Tài liệu: UPDATE_MEDICAL_DATA_SUCCESS / ALREADY_SYNCED. Cổng sandbox thật (07/12/2026) trả
+            // MessageCode = Data.status = SYNC_STATUS_UPDATED (cả khi gọi lại cùng ma_lk).
             return string.Equals(code, "UPDATE_MEDICAL_DATA_SUCCESS", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(code, "ALREADY_SYNCED", StringComparison.OrdinalIgnoreCase);
+                || string.Equals(code, "ALREADY_SYNCED", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(code, "SYNC_STATUS_UPDATED", StringComparison.OrdinalIgnoreCase);
         }
         #endregion
 
@@ -454,8 +459,28 @@ namespace HIS.Desktop.Plugins.KskSyncList
         /// <summary>Gửi 1 lần (không tự gửi lại): ký HMAC trên đúng mảng byte thân, đường dẫn ký lấy từ URL gọi.</summary>
         private HttpResult SendSigned(string path, byte[] body, string requestId)
         {
+            // Đường dẫn ký: cổng sandbox (07/12/2026) chỉ nhận đường dẫn API KHÔNG có tiền tố /admin-api của Base URL
+            // (ký /admin-api/api/... -> INVALID_SYNC_SIGNATURE), dù FaCare trả lời 10/11/2026 là có. Ký không tiền tố
+            // trước; cổng báo chữ ký sai thì thử lại 1 lần với đường dẫn đầy đủ (401 chữ ký: cổng chưa ghi gì) và nhớ
+            // cách ký đúng cho cả lượt.
+            HttpResult http = SendSignedWith(path, body, requestId, this.signWithFullPath);
+            if (http.Status == 401 && !http.TokenExpired
+                && string.Equals(ReadString(http.Json, "MessageCode"), "INVALID_SYNC_SIGNATURE", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(new Uri(this.config.BaseUrl + path).AbsolutePath, path, StringComparison.Ordinal))
+            {
+                bool other = !this.signWithFullPath;
+                Inventec.Common.Logging.LogSystem.Warn(LOG_PREFIX + "INVALID_SYNC_SIGNATURE khi ky duong dan " + (other ? "khong " : "")
+                    + "co tien to Base URL -> thu lai 1 lan voi duong dan " + (other ? "day du" : "khong tien to") + "; X-Request-Id=" + requestId);
+                http = SendSignedWith(path, body, requestId, other);
+                if (http.Status != 401) this.signWithFullPath = other;
+            }
+            return http;
+        }
+
+        private HttpResult SendSignedWith(string path, byte[] body, string requestId, bool fullPath)
+        {
             string url = this.config.BaseUrl + path;
-            string signPath = new Uri(url).AbsolutePath;
+            string signPath = fullPath ? new Uri(url).AbsolutePath : path;
             string timestamp = ((long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds)
                 .ToString(CultureInfo.InvariantCulture);
             string nonce = Guid.NewGuid().ToString("N");
