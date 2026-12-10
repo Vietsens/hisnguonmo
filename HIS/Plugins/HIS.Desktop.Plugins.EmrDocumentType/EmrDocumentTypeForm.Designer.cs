@@ -1597,7 +1597,7 @@ namespace HIS.Desktop.Plugins.EmrDocumentType
             this.lciIsAllowEditWhenStored.Name = "lciIsAllowEditWhenStored";
             this.lciIsAllowEditWhenStored.OptionsToolTip.ToolTip = "Cho phép tạo, sửa, ký, hủy văn bản khi hồ sơ đã lưu trữ";
             this.lciIsAllowEditWhenStored.Size = new System.Drawing.Size(442, 24);
-            this.lciIsAllowEditWhenStored.Text = "Tạo, sửa khi hồ sơ đã lưu trữ:";
+            this.lciIsAllowEditWhenStored.Text = "Tạo, sửa, ký khi hồ sơ đã lưu trữ:";
             this.lciIsAllowEditWhenStored.TextAlignMode = DevExpress.XtraLayout.TextAlignModeItem.CustomSize;
             this.lciIsAllowEditWhenStored.TextSize = new System.Drawing.Size(182, 20);
             this.lciIsAllowEditWhenStored.TextToControlDistance = 5;
