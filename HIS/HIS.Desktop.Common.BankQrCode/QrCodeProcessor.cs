@@ -72,6 +72,26 @@ namespace HIS.Desktop.Common.BankQrCode
             return key;
         }
 
+        /// <summary>
+        /// Cau hinh BIDVInfo bat thu ho qua tai khoan dinh danh (DppQrOption = 1): QR do MOS sinh (VietQR TK dinh danh).
+        /// Khong co truong hoac khac 1 -> false (giu luong cu). Cau hinh sai dinh dang JSON -> false.
+        /// </summary>
+        private static bool IsBidvDppQr(string configValue)
+        {
+            try
+            {
+                if (String.IsNullOrWhiteSpace(configValue) || configValue.IndexOf("DppQrOption", StringComparison.OrdinalIgnoreCase) < 0) return false;
+                JObject jsonObject = JObject.Parse(configValue);
+                JToken option = jsonObject.GetValue("DppQrOption", StringComparison.OrdinalIgnoreCase);
+                return option != null && option.Type != JTokenType.Null && option.ToString().Trim() == "1";
+            }
+            catch (Exception ex)
+            {
+                LogSystem.Warn(ex);
+                return false;
+            }
+        }
+
         public static Dictionary<string, object> CreateQrImage(HIS_TRANS_REQ data, List<HIS_CONFIG> configValue)
         {
             Dictionary<string, object> result = null;
@@ -85,7 +105,41 @@ namespace HIS.Desktop.Common.BankQrCode
                 if (configValue != null && configValue.Count > 0 && configValue.Exists(p => p.KEY.Replace(" ", "").IndexOf(string.Format(".{0}Info", "BIDV")) > -1))
                 {
                     var configBIDV = configValue.FirstOrDefault(p => p.KEY.Replace(" ", "").IndexOf(string.Format(".{0}Info", "BIDV")) > -1);
-                    if (configBIDV != null && !string.IsNullOrEmpty(configBIDV.VALUE) && configBIDV.VALUE.IndexOf("GenQrMethod") > -1)
+                    if (configBIDV != null && !string.IsNullOrEmpty(configBIDV.VALUE) && IsBidvDppQr(configBIDV.VALUE))
+                    {
+                        //BIDV thu ho qua tai khoan dinh danh (DppQrOption = 1): MOS sinh VietQR chuyen khoan vao TK dinh danh
+                        //(DppPrefix + TRANS_REQ_CODE), BIDV goi van tin/bao co ve MOS bidv/dpp/*. Client chi hien thi QR_TEXT MOS tra ve.
+                        //Khong bat option thi giu nguyen luong cu ben duoi (OPEN_API hoac client tu sinh QR merchant).
+                        CommonParam param = new CommonParam();
+                        MOS.TDO.QrPaymentGenerateTDO tdo = new MOS.TDO.QrPaymentGenerateTDO();
+                        tdo.TransReqId = data.ID;
+                        tdo.Bank = "BIDV";
+                        tdo.BankConfig = configBIDV.VALUE;
+                        data = new Inventec.Common.Adapter.BackendAdapter(param).Post<HIS_TRANS_REQ>("api/HisTransReq/QrPaymentGenerate", ApiConsumers.MosConsumer, tdo, param);
+                        if (data == null && param.Messages.Count > 0)
+                        {
+                            XtraMessageBox.Show(param.GetMessage());
+                            return null;
+                        }
+                        else if (data == null)
+                        {
+                            LogSystem.Info(LogUtil.TraceData("data: ", data));
+                            SetError(Inventec.Common.IntegrationError.IntegrationErrorMessage.NoResponse(Inventec.Common.IntegrationError.IntegrationPartner.Bank("BIDV"), "tạo mã QR tài khoản định danh (qua máy chủ HIS)"));
+                            return null;
+                        }
+
+                        if (string.IsNullOrEmpty(data.QR_TEXT))
+                        {
+                            //Khong duoc roi ve QR merchant: tien se khong vao TK dinh danh
+                            LogSystem.Warn("BIDV DppQrOption = 1 nhung MOS khong tra QR_TEXT. TransReqId=" + data.ID);
+                            SetError("Máy chủ HIS không trả về mã QR tài khoản định danh BIDV. Vui lòng kiểm tra cấu hình BIDVInfo (DppPrefix) và log máy chủ MOS.");
+                            return null;
+                        }
+                        configValue = new List<HIS_CONFIG>();
+                        configValue.Add(new HIS_CONFIG() { KEY = "DYNAMIC", VALUE = data.QR_TEXT });
+                        IsQrDynamic = true;
+                    }
+                    else if (configBIDV != null && !string.IsNullOrEmpty(configBIDV.VALUE) && configBIDV.VALUE.IndexOf("GenQrMethod") > -1)
                     {
                         JObject jsonObject = JObject.Parse(configBIDV.VALUE);
                         string genQrMethod = jsonObject["GenQrMethod"].ToString();
